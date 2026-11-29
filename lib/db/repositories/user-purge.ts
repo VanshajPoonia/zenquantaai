@@ -159,6 +159,7 @@ class NeonUserPurgeRepository {
     await sql.transaction((tx) => {
       const statements = [
         tx.query('delete from public.zen_feedback_events where user_id = $1', [userId]),
+        tx.query('delete from public.zen_memory_items where user_id = $1', [userId]),
         tx.query(
           'delete from public.zen_assistant_recommendation_events where user_id = $1',
           [userId]
