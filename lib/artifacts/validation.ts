@@ -20,6 +20,9 @@ export const ARTIFACT_TYPES: ArtifactType[] = [
   'workflow_output',
 ]
 
+export const MAX_ARTIFACT_TITLE_LENGTH = 200
+export const MAX_ARTIFACT_CONTENT_LENGTH = 500_000
+
 export function isArtifactSourceType(value: unknown): value is ArtifactSourceType {
   return (
     typeof value === 'string' &&
@@ -52,13 +55,19 @@ export function normalizeArtifactInput(value: unknown):
   }
 
   const body = value as Record<string, unknown>
-  const title = typeof body.title === 'string' ? body.title.trim() : ''
+  const title =
+    typeof body.title === 'string'
+      ? body.title.trim().slice(0, MAX_ARTIFACT_TITLE_LENGTH)
+      : ''
   const content = typeof body.content === 'string' ? body.content : ''
   const sourceType = body.sourceType
   const artifactType = body.artifactType
 
   if (!title) return { ok: false, error: 'title is required.' }
   if (!content.trim()) return { ok: false, error: 'content is required.' }
+  if (content.length > MAX_ARTIFACT_CONTENT_LENGTH) {
+    return { ok: false, error: 'content is too long.' }
+  }
   if (!isArtifactSourceType(sourceType)) {
     return { ok: false, error: 'sourceType is invalid.' }
   }
@@ -99,12 +108,15 @@ export function normalizeArtifactPatch(value: unknown):
     if (typeof body.title !== 'string' || !body.title.trim()) {
       return { ok: false, error: 'title is invalid.' }
     }
-    patch.title = body.title.trim()
+    patch.title = body.title.trim().slice(0, MAX_ARTIFACT_TITLE_LENGTH)
   }
 
   if (typeof body.content !== 'undefined') {
     if (typeof body.content !== 'string' || !body.content.trim()) {
       return { ok: false, error: 'content is invalid.' }
+    }
+    if (body.content.length > MAX_ARTIFACT_CONTENT_LENGTH) {
+      return { ok: false, error: 'content is too long.' }
     }
     patch.content = body.content
   }
