@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (!installationId) {
+  if (!installationId || !/^\d{1,20}$/.test(installationId)) {
     return NextResponse.json(
       { error: 'GitHub installation id is missing.' },
       { status: 400 }
