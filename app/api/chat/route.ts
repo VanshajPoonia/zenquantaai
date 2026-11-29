@@ -368,6 +368,15 @@ export async function POST(request: NextRequest) {
         throw new Error('That assistant profile is not available on your current plan.')
       }
 
+      // Stop early so a user with no quota left cannot trigger paid searches or embeddings.
+      enforceTextUsage({
+        subscription,
+        override,
+        estimatedPromptTokens: 0,
+        requestedMaxOutputTokens: 0,
+        walletType: routeConfig.walletType,
+      })
+
       const webSearchRequested = shouldUseWebSearch(
         prepared.assistantMode,
         payload.settings
