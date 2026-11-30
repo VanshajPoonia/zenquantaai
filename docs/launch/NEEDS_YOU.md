@@ -9,7 +9,7 @@ Things only the owner can do or decide before the 2026-12-01 launch. Claude Code
 | 1 | Optional: Apple Developer account ($99 a year) | Needed to sign the Mac desktop app in v1.1 | After launch |
 | 2 | After a week of sign-ups, look at new accounts per day in `/admin` and decide whether Free needs email verification, a captcha or a lower cap for new accounts | Launch relies on the sign-up limit per IP plus the OpenRouter credit limit (decided 2026-11-18) | About 12-08 |
 | 3 | Revisit how links in replies open: as now, a confirm step for links that did not come from you, a search or a file, or the site name next to each link | Kept as is for launch as an accepted risk (decided 2026-11-18) | After launch |
-| 4 | **Top up OpenRouter credits.** The balance was $8.83 at launch on 2026-11-28. All AI replies stop when it runs out | The key has a $50 monthly limit and a low-balance email below $5, but neither adds credit. You chose to launch without a top-up and with no auto top-up | When the low-balance email arrives |
+| 4 | **Top up OpenRouter credits.** All AI replies stop when the balance runs out | The key has a $50 monthly limit and a low-balance email below $5, but neither adds credit. You chose to launch without a top-up and with no auto top-up | When the low-balance email arrives |
 
 ## OpenRouter terms
 
@@ -48,8 +48,8 @@ Decided 2026-11-18: option B. The request is not sent and `ZQ_MODEL_API` stays o
 | 2026-11-18 | Decided that links in replies stay as they are for launch, an accepted risk to revisit after launch (open item 8) |
 | 2026-11-18 | Decided to launch free sign-ups with the sign-up limit per IP plus the OpenRouter credit limit, and to revisit after a week of sign-up numbers (open item 7) |
 | 2026-11-18 | Asked for a current password field on the change-password form, checked on the server. Built and live in production the same day (`fd4fd54`) |
-| 2026-11-28 | Monthly credit limit of $50 on the production OpenRouter key (`zqainew`, ends 740) and the low-balance email below $5, set by Claude in your Chrome |
-| 2026-11-28 | Test account `zq-bugbash-084244` (Free, not admin) made through production sign-up and saved in `.env.local`. Purge it after launch |
+| 2026-11-28 | Monthly credit limit of $50 on the production OpenRouter key and the low-balance email below $5, set by Claude in your Chrome |
+| 2026-11-28 | A Free, non-admin test account made through production sign-up and saved in `.env.local`. Purge it after launch |
 | 2026-11-28 | Approved the terms and privacy changes: zq on the user's own OpenRouter key, Cloudflare R2 named, run from India under Indian law, age 13 and over with parent or guardian permission under 18, pay as agreed with a 7-day refund, where data is stored, how long it is kept and model provider policies. Built on `release/zq-0.1.0` |
 | 2026-11-28 | Asked for a required "I'm 18 or older, or my parent or guardian agrees" checkbox on both sign-up forms. The server refuses sign-ups without it. Built on `release/zq-0.1.0` |
 | 2026-11-28 | Approved the six launch drafts in Postroom. Their links now point to `zqai.vanshajpoonia.com` |

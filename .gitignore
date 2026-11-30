@@ -24,3 +24,6 @@ packages/*/dist/
 # playwright output
 /test-results/
 /playwright-report/
+
+# Owner-only notes, kept out of the public repo
+docs/private/

@@ -18,10 +18,10 @@ The launch day watch list and roll back steps below still apply.
 
 - Public and signed-in smoke suites pass on production (30 of 30), including a real streamed reply.
 - Bug bash fix shipped: lists asked for without `?limit=` returned one item, so the sidebar showed only the newest chat after a reload (`d0ab938`).
-- OpenRouter: the production key (`zqainew`, ends 740) has a $50 monthly limit. The low-balance email fires below $5. **The account balance was $8.83.**
+- OpenRouter: the production key has a $50 monthly limit. The low-balance email fires below $5. Key details and the balance live in `docs/private/launch-details.md`, which is not in git.
 - Production flags: `AGENT_LOOP=admins`. `NEXT_PUBLIC_ZQ_RELEASED` is not set. `ZQ_MODEL_API` stays off (zq runs on each user's own OpenRouter key).
 - npm: `zenquanta` `latest` and `beta` point to `0.1.0-beta.3`. This branch bumps zq to `0.1.0`.
-- Test account `zq-bugbash-084244` (Free, not admin) is in `.env.local` as `SMOKE_LOGIN_ID` and `SMOKE_PASSWORD`. Purge it after launch.
+- A Free, non-admin test account is in `.env.local` as `SMOKE_LOGIN_ID` and `SMOKE_PASSWORD`. Purge it after launch.
 
 ## Gate D, Monday morning
 
@@ -59,6 +59,6 @@ If any of these fail, move the launch by up to 3 days. Do not ship a known secur
 
 ## After launch
 
-- Purge `zq-bugbash-084244` with the admin purge.
+- Purge the test account with the admin purge.
 - Decide on Free sign-up checks after a week of numbers (`NEEDS_YOU.md` item 2).
 - Flow: `docs/flow/PLAN.md`. Its migrations are already applied.

@@ -35,9 +35,9 @@ Current direction: plan upgrades remain manual/admin-driven, payment automation 
 **What changed**:
 - Fixed and shipped (`d0ab938`): `/api/conversations`, `/api/images/history`, `/api/files` and `/api/admin/plan-requests` read a missing `?limit=` as 1, because `Number(null)` is 0. The workspace loads its chat list without a limit, so after any reload the sidebar showed only the newest chat. Prism history and the files list showed one item. One helper now parses limits (`lib/utils/query.ts`) with tests. Live since about 01:51 IST, verified with the test account (5 chats instead of 1).
 - The signed-in smoke skips first-run setup once through `/api/onboarding`, so the dialog cannot hide the composer (on `feat/flow`).
-- Test account `zq-bugbash-084244` (Free) through production sign-up, saved in `.env.local`.
+- A Free test account through production sign-up, saved in `.env.local` (details in `docs/private/launch-details.md`, not in git).
 - Flow migrations 24 to 26 applied to production Neon in one transaction and checked with `information_schema`. They only add a nullable column and two tables that today's code never reads.
-- OpenRouter: the production key `zqainew` (ends 740, same as Vercel production) has a $50 monthly limit, checked through `/api/v1/key`. The low-balance email fires below $5. The account balance is $8.83.
+- OpenRouter: the production key has a $50 monthly limit, checked through `/api/v1/key`. The low-balance email fires below $5.
 - Branch `release/zq-0.1.0`: zq version 0.1.0 (pack dry run: 14 files, 12.6 kB, `zq --version` prints 0.1.0), `docs/launch/LAUNCH_DAY.md` and `docs/launch/terms-privacy-review.md`.
 - Six launch drafts and four trends filed to Zenquanta AI in Postroom. The Zenquanta board in Postroom is current.
 
