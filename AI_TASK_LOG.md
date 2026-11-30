@@ -6,6 +6,16 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-11-30 - Charge a timed-out step for what it streamed (Claude Code, user-approved)
+
+**Goal**: close the gap where a step that hit our own 120 s timeout was refunded in full, even when text had already streamed into the chat.
+
+**What changed** (branch `fix/timeout-refund-streamed`): `stepSettlement` in `lib/agent/runtime.ts` refunds a timeout only when `outputChars` is 0. A timeout after output falls through to `'estimate'`, like a Stop or a cut stream. The test in `tests/agent-runtime.test.ts` and the Nov 18 entry in `AI_DECISIONS.md` say the same.
+
+**Verified**: typecheck, lint (0 errors, 2 old warnings) and 189 unit tests.
+
+**Risk**: a user whose long answer times out now pays the estimate for the streamed part instead of nothing. That matches what OpenRouter bills us.
+
 ## 2026-11-28 - Terms, privacy and the sign-up age check (Claude Code, user-approved)
 
 **Goal**: finish the terms and privacy text the owner approved and add a required age checkbox to sign-up.

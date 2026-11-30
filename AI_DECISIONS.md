@@ -32,9 +32,11 @@ Rationale: a client could send a fresh run id with every request and never hit `
 
 ## A Stopped Or Cut Reply Is Charged For What It Used
 
-Decision (2026-11-18, security review): when a reply or agent step reaches the model and then stops before the provider reports usage (the user presses Stop, the client disconnects, the stream breaks), it is charged by estimate instead of refunded. The estimate is the prompt estimate plus the characters streamed so far, priced with pi's per-model rates (`estimateCutStepUsage`, `AgentMeter.settleCutStep`, `stepSettlement`). The plain chat path uses the same text estimate as a finished reply. Only our own 120 s step timeout, an upstream error before any output, or a failed request is refunded.
+Decision (2026-11-18, security review): when a reply or agent step reaches the model and then stops before the provider reports usage (the user presses Stop, the client disconnects, the stream breaks), it is charged by estimate instead of refunded. The estimate is the prompt estimate plus the characters streamed so far, priced with pi's per-model rates (`estimateCutStepUsage`, `AgentMeter.settleCutStep`, `stepSettlement`). The plain chat path uses the same text estimate as a finished reply. Only our own 120 s step timeout before any output, an upstream error before any output, or a failed request is refunded.
 
 Rationale: OpenRouter bills for the tokens it processed, and a refund on Stop or disconnect let a user or a script get answers for free.
+
+Update (2026-11-30): a step that hits the 120 s timeout after text has streamed is charged by estimate too. Refunding it let a script ask for very long answers and keep the streamed part for free.
 
 ## The Page Reader Only Opens Links Already In The Chat
 
