@@ -179,7 +179,9 @@ describe('agent metering', () => {
     expect(settle('aborted')).toBe('estimate')
     expect(settle('error', none, 120)).toBe('estimate')
     expect(settle('error')).toBe('refund')
-    expect(settle('aborted', none, 120, true)).toBe('refund')
+    expect(settle('aborted', none, 0, true)).toBe('refund')
+    expect(settle('aborted', none, 120, true)).toBe('estimate')
+    expect(settle('error', none, 120, true)).toBe('estimate')
   })
 
   it('reads pi usage safely', () => {

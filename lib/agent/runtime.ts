@@ -118,8 +118,8 @@ export function assistantOutputChars(message: AssistantMessage): number {
 }
 
 /**
- * How a finished step is billed. A stop or a cut stream still reached the model,
- * so only our own timeout or a failure with no output is refunded.
+ * How a finished step is billed. A stop, a cut stream or a timeout after output still
+ * reached the model, so only a timeout or failure with no output is refunded.
  */
 export function stepSettlement(input: {
   stopReason: string
@@ -129,7 +129,7 @@ export function stepSettlement(input: {
 }): 'usage' | 'estimate' | 'refund' {
   const reported = input.usage.inputTokens + input.usage.outputTokens > 0
   if (reported || (input.stopReason !== 'error' && input.stopReason !== 'aborted')) return 'usage'
-  if (input.timedOut) return 'refund'
+  if (input.timedOut && input.outputChars === 0) return 'refund'
   return input.stopReason === 'aborted' || input.outputChars > 0 ? 'estimate' : 'refund'
 }
 
