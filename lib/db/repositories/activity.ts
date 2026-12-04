@@ -102,28 +102,6 @@ class NeonActivityRepository {
     const before = options.before ?? null
     const projectId = options.projectId ?? null
 
-    const projectRows = await db
-      .select({
-        id: zenProjects.id,
-        name: zenProjects.name,
-        description: zenProjects.description,
-        createdAt: zenProjects.createdAt,
-        updatedAt: zenProjects.updatedAt,
-      })
-      .from(zenProjects)
-      .where(
-        and(
-          eq(zenProjects.userId, userId),
-          ...(projectId ? [eq(zenProjects.id, projectId)] : [])
-        )
-      )
-      .orderBy(desc(zenProjects.updatedAt))
-      .limit(perSourceLimit)
-
-    const projectNames = new Map(
-      projectRows.map((project) => [project.id, project.name])
-    )
-
     const conversationConditions = compactConditions([
       eq(zenConversations.userId, userId),
       projectId ? eq(zenConversations.projectId, projectId) : null,
@@ -163,6 +141,7 @@ class NeonActivityRepository {
     ])
 
     const [
+      projectRows,
       conversationRows,
       messageRows,
       artifactRows,
@@ -173,6 +152,23 @@ class NeonActivityRepository {
       customAssistantRows,
       planRequestRows,
     ] = await Promise.all([
+      db
+        .select({
+          id: zenProjects.id,
+          name: zenProjects.name,
+          description: zenProjects.description,
+          createdAt: zenProjects.createdAt,
+          updatedAt: zenProjects.updatedAt,
+        })
+        .from(zenProjects)
+        .where(
+          and(
+            eq(zenProjects.userId, userId),
+            ...(projectId ? [eq(zenProjects.id, projectId)] : [])
+          )
+        )
+        .orderBy(desc(zenProjects.updatedAt))
+        .limit(perSourceLimit),
       db
         .select({
           id: zenConversations.id,
@@ -329,6 +325,9 @@ class NeonActivityRepository {
             .limit(perSourceLimit),
     ])
 
+    const projectNames = new Map(
+      projectRows.map((project) => [project.id, project.name])
+    )
     const items: WorkspaceActivityItem[] = []
 
     for (const row of projectRows) {

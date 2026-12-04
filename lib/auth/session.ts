@@ -587,23 +587,33 @@ async function readSessionToken(token: string): Promise<RequestAuthSession> {
     return { user: null }
   }
 
-  const rows = await getDatabaseClient()
-    .select({
-      session: zenAuthSessions,
-      user: zenUsers,
-      profile: zenProfiles,
-    })
-    .from(zenAuthSessions)
-    .innerJoin(zenUsers, eq(zenAuthSessions.userId, zenUsers.id))
-    .leftJoin(zenProfiles, eq(zenProfiles.userId, zenUsers.id))
-    .where(
-      and(
-        eq(zenAuthSessions.tokenHash, hashToken(token)),
-        isNull(zenAuthSessions.revokedAt),
-        gt(zenAuthSessions.expiresAt, new Date())
-      )
-    )
-    .limit(1)
+  const db = getDatabaseClient()
+  const tokenHash = hashToken(token)
+  const now = new Date()
+  const isLiveSession = and(
+    eq(zenAuthSessions.tokenHash, tokenHash),
+    isNull(zenAuthSessions.revokedAt),
+    gt(zenAuthSessions.expiresAt, now)
+  )
+
+  // The last-seen write does not depend on the read, so both share a round trip.
+  const [rows] = await Promise.all([
+    db
+      .select({
+        session: zenAuthSessions,
+        user: zenUsers,
+        profile: zenProfiles,
+      })
+      .from(zenAuthSessions)
+      .innerJoin(zenUsers, eq(zenAuthSessions.userId, zenUsers.id))
+      .leftJoin(zenProfiles, eq(zenProfiles.userId, zenUsers.id))
+      .where(isLiveSession)
+      .limit(1),
+    db
+      .update(zenAuthSessions)
+      .set({ lastSeenAt: now, updatedAt: now })
+      .where(isLiveSession),
+  ])
 
   const row = rows[0]
   if (!row) {
@@ -612,14 +622,6 @@ async function readSessionToken(token: string): Promise<RequestAuthSession> {
       shouldClearCookies: true,
     }
   }
-
-  await getDatabaseClient()
-    .update(zenAuthSessions)
-    .set({
-      lastSeenAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(zenAuthSessions.id, row.session.id))
 
   return {
     user: rowToAuthUser({

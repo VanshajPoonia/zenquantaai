@@ -71,7 +71,7 @@ class NeonProfilesRepository {
       : undefined
     const role = forcedAdminRole ?? existing?.role ?? user.role ?? 'user'
 
-    await neonUsersRepository.ensureFromAuthUser({
+    await neonUsersRepository.upsertFromAuthUser({
       ...user,
       role,
     })

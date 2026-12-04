@@ -122,50 +122,57 @@ class NeonUsersRepository {
     return user
   }
 
-  async ensureFromAuthUser(user: AuthUser): Promise<NeonUserRecord> {
+  // Writes the user row and its login identity in one round trip.
+  async upsertFromAuthUser(user: AuthUser): Promise<void> {
     const role = (user.role as Role | null | undefined) ?? 'user'
     const loginId = user.loginId?.trim().toLowerCase() ?? null
+    const db = getDatabaseClient()
 
-    await getDatabaseClient()
-      .insert(zenUsers)
-      .values({
-        id: user.id,
-        externalAuthProvider: 'local',
-        externalAuthUserId: user.id,
-        loginId,
-        email: user.email ?? null,
-        role,
-      })
-      .onConflictDoUpdate({
-        target: zenUsers.id,
-        set: {
+    await db.batch([
+      db
+        .insert(zenUsers)
+        .values({
+          id: user.id,
           externalAuthProvider: 'local',
           externalAuthUserId: user.id,
           loginId,
           email: user.email ?? null,
           role,
-          updatedAt: new Date(),
-        },
-      })
-
-    await getDatabaseClient()
-      .insert(zenAuthIdentities)
-      .values({
-        userId: user.id,
-        provider: 'local',
-        providerUserId: loginId ?? user.id,
-        providerEmail: user.email ?? null,
-        lastSeenAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: [zenAuthIdentities.provider, zenAuthIdentities.providerUserId],
-        set: {
+        })
+        .onConflictDoUpdate({
+          target: zenUsers.id,
+          set: {
+            externalAuthProvider: 'local',
+            externalAuthUserId: user.id,
+            loginId,
+            email: user.email ?? null,
+            role,
+            updatedAt: new Date(),
+          },
+        }),
+      db
+        .insert(zenAuthIdentities)
+        .values({
           userId: user.id,
+          provider: 'local',
+          providerUserId: loginId ?? user.id,
           providerEmail: user.email ?? null,
           lastSeenAt: new Date(),
-          updatedAt: new Date(),
-        },
-      })
+        })
+        .onConflictDoUpdate({
+          target: [zenAuthIdentities.provider, zenAuthIdentities.providerUserId],
+          set: {
+            userId: user.id,
+            providerEmail: user.email ?? null,
+            lastSeenAt: new Date(),
+            updatedAt: new Date(),
+          },
+        }),
+    ])
+  }
+
+  async ensureFromAuthUser(user: AuthUser): Promise<NeonUserRecord> {
+    await this.upsertFromAuthUser(user)
 
     const ensured = await this.get(user.id)
     if (!ensured) {
