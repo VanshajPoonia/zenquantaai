@@ -6,6 +6,27 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-04 - UX review fixes: Home entry, faster Usage & plan, new chat on load, pointer cursor (Claude Code, user-requested)
+
+**Goal**: four items from the owner's review. After sign-up the first page (Workspace Home, with "Run a playbook") could not be reopened. Usage & plan was slow. The app should open on a new chat. The mouse pointer did not change over menus and selects.
+
+**What changed** (branch `fix/ux-review-dec04`, reviewed and fast-forwarded to main on 2026-12-04):
+- Home: a "Home" row in the sidebar above Library opens Workspace Home and shows as current. The account menu has "Workspace setup", which reopens the setup dialog once the workspace has loaded. Closing a setup dialog that was already finished or skipped no longer saves a new skipped state. Auto-open for a new empty workspace is unchanged.
+- New chat on load: `/` opens a new chat. `isNewChatDraft` is replaced by `isWorkspaceHomeOpen`, and `getWorkspaceView` (`lib/utils/workspace-view.ts`) picks the view for the chat area and the header. Back to `/` and a deleted open chat also land on a new chat. `/c/<id>` and the `/?tool=`, `/?conversationId=` and `/?view=project` links work as before. `AI_DECISIONS.md` records the reversal.
+- Usage & plan: the cost was a chain of about 15 round trips to Neon (about 270 ms each from this Mac), not slow queries. The session read and its last-seen write run together. The user and login identity rows are one batched write with no read-back. The activity timeline loads its project rows with the other sources. The page runs two waves of queries instead of four and checks the profile once. `loading.tsx` shows a skeleton at once. `/api/dashboard` and `/api/workspace-home` skip their second profile check. Every authenticated request saves two round trips.
+- Cursor: the base rule in `app/globals.css` now also covers tabs, checkboxes, radios, switches, sliders, selects, file inputs and labels around a checkbox. A rule in the utilities layer lets menu items and options beat `cursor-default`.
+
+**Measured** (this Mac to production Neon, smoke account, 4 runs each, dev server unless noted):
+- `/dashboard` server render: 4.3 to 4.6 s and 28 queries before, 1.7 to 2.2 s and 21 queries after. The serial chain went from about 15 round trips to 5.
+- Click "Usage & plan" until the content shows: median 5985 ms before with no feedback, median 2458 ms after with the skeleton at 744 to 975 ms (dev mode, no prefetch).
+- Direct load of `/dashboard` until content: median 4117 ms before, 2575 ms after.
+- Production build under `next start` (after only, so not comparable with the dev numbers above): `/dashboard` first byte about 10 ms and full content in 1.3 to 1.6 s. Click until the skeleton about 277 ms, until content a median of 1605 ms.
+- Production for reference (curl from India, before any change): `/dashboard` first byte about 0.65 s. A Vercel function sits next to Neon, so the round trips cost far less there. The skeleton and the shorter chain still help.
+
+**Verified**: tests first. `tests/workspace-view.test.ts` and `tests/db-round-trips.test.ts` failed before the fixes. The signed-in Playwright specs for a new chat at `/`, Home from the sidebar and the setup menu item failed before and passed after, and the chat link after reload passed both times. All 12 signed-in specs passed on the dev server (not the paid chat send). Cursor checked by reading computed styles in headless Chromium before and after. Typecheck, lint (0 errors, 2 old warnings), 197 unit tests and the production build pass.
+
+**Risky or open**: the batched user write relies on Drizzle `db.batch` on the Neon HTTP driver (tested live through sign-in and settings). Plan and billing code was not changed.
+
 ## 2026-11-30 - Charge a timed-out step for what it streamed (Claude Code, user-approved)
 
 **Goal**: close the gap where a step that hit our own 120 s timeout was refunded in full, even when text had already streamed into the chat.
