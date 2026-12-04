@@ -13,6 +13,7 @@ import {
   FolderOpen,
   FolderPlus,
   FolderTree,
+  House,
   Images,
   Layers,
   LayoutDashboard,
@@ -299,6 +300,9 @@ function isPlainClick(event: React.MouseEvent) {
   )
 }
 
+const SIDEBAR_ROW_CLASS =
+  'group/row flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-sidebar-foreground/75 outline-none transition-colors duration-150 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring'
+
 function LibrarySection({
   onOpenTool,
   onNavigate,
@@ -325,9 +329,6 @@ function LibrarySection({
       return !previous
     })
   }
-
-  const rowClassName =
-    'group/row flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-sidebar-foreground/75 outline-none transition-colors duration-150 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring'
 
   return (
     <nav aria-label="Library" className="px-2 pb-2">
@@ -361,7 +362,7 @@ function LibrarySection({
                     href={item.href}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      rowClassName,
+                      SIDEBAR_ROW_CLASS,
                       isActive && 'bg-sidebar-accent text-sidebar-accent-foreground'
                     )}
                     onClick={(event) => {
@@ -381,7 +382,7 @@ function LibrarySection({
                     click opens it over the current view. */}
                 <a
                   href={`/?tool=${tool}`}
-                  className={rowClassName}
+                  className={SIDEBAR_ROW_CLASS}
                   onClick={(event) => {
                     if (!isPlainClick(event)) return
                     event.preventDefault()
@@ -440,7 +441,12 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
     authState,
     signOut,
     openWorkspaceTool,
+    openOnboarding,
+    workspaceView,
+    hasLoadedWorkspaceData,
   } = useChatContext()
+  const pathname = usePathname()
+  const isHomeActive = pathname === '/' && workspaceView === 'home'
   const [isCreatingProject, setIsCreatingProject] = useState(false)
   const [newProjectName, setNewProjectName] = useState('')
   const [pendingDeleteChat, setPendingDeleteChat] =
@@ -651,6 +657,25 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
         </div>
       </div>
 
+      <div className="px-2 pb-1">
+        <button
+          type="button"
+          aria-current={isHomeActive ? 'page' : undefined}
+          onClick={() => {
+            goHome()
+            closeOnMobile()
+          }}
+          className={cn(
+            SIDEBAR_ROW_CLASS,
+            'w-full text-left',
+            isHomeActive && 'bg-sidebar-accent text-sidebar-accent-foreground'
+          )}
+        >
+          <House className="size-4 shrink-0 text-sidebar-foreground/45 transition-colors group-hover/row:text-sidebar-foreground/75" />
+          <span className="truncate">Home</span>
+        </button>
+      </div>
+
       <LibrarySection
         onOpenTool={(tool) => {
           closeOnMobile()
@@ -853,6 +878,15 @@ export function Sidebar({ onOpenSettings }: SidebarProps) {
               </DropdownMenuItem>
               <DropdownMenuItem asChild onSelect={closeOnMobile}>
                 <Link href="/pricing">Plans</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!hasLoadedWorkspaceData}
+                onSelect={() => {
+                  closeOnMobile()
+                  openOnboarding()
+                }}
+              >
+                Workspace setup
               </DropdownMenuItem>
               {authState.user?.role === 'admin' ? (
                 <DropdownMenuItem asChild>

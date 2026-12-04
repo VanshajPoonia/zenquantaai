@@ -81,6 +81,21 @@ test.describe('Zenquanta signed-in smoke', () => {
     await context.close()
   })
 
+  test('Home opens from the sidebar and New chat leaves it', async ({ browser }) => {
+    const context = await browser.newContext({ storageState })
+    const page = await context.newPage()
+
+    await gotoSmokeRoute(page, '/')
+    await expect(page.getByRole('textbox', { name: 'Message' })).toBeVisible({ timeout: 30_000 })
+
+    await page.getByRole('button', { name: 'Home', exact: true }).click()
+    await expect(page.getByText('Pick up a chat, open a project')).toBeVisible()
+
+    await page.getByRole('button', { name: 'New chat', exact: true }).first().click()
+    await expect(page.getByRole('heading', { name: 'What are we working on?' })).toBeVisible()
+    await context.close()
+  })
+
   test('a chat link still opens that chat after a reload', async ({ browser }) => {
     const context = await browser.newContext({ storageState })
     const page = await context.newPage()
@@ -95,6 +110,18 @@ test.describe('Zenquanta signed-in smoke', () => {
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.locator('[id^="message-"]').first()).toBeVisible({ timeout: 30_000 })
     expect(page.url()).toBe(chatUrl)
+    await context.close()
+  })
+
+  test('the account menu opens workspace setup again', async ({ browser }) => {
+    const context = await browser.newContext({ storageState })
+    const page = await context.newPage()
+
+    await gotoSmokeRoute(page, '/')
+    await page.getByRole('button', { name: 'Account' }).click({ timeout: 30_000 })
+    await page.getByRole('menuitem', { name: 'Workspace setup' }).click()
+
+    await expect(page.getByText('Set up your workspace')).toBeVisible()
     await context.close()
   })
 

@@ -12,6 +12,7 @@ import {
 } from '@/types'
 
 export function useOnboarding(input: {
+  onboardingStatus: AppSettings['onboarding']['status']
   requestJson: <T>(url: string, init?: RequestInit) => Promise<T>
   setAppSettings: React.Dispatch<React.SetStateAction<AppSettings>>
   setCurrentMode: (mode: AIMode) => void
@@ -25,6 +26,12 @@ export function useOnboarding(input: {
   }, [input])
 
   const skipOnboarding = useCallback(async () => {
+    // Closing a reopened guide has nothing to save.
+    if (input.onboardingStatus !== 'not_started') {
+      input.setIsOnboardingOpen(false)
+      return
+    }
+
     const result = await input.requestJson<OnboardingResponse>('/api/onboarding', {
       method: 'POST',
       body: JSON.stringify({ action: 'skip' } satisfies OnboardingRequest),

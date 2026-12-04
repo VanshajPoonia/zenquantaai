@@ -1734,6 +1734,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   )
 
   const { openOnboarding, skipOnboarding, completeOnboarding } = useOnboarding({
+    onboardingStatus: appSettings.onboarding.status,
     requestJson,
     setAppSettings,
     setCurrentMode,
