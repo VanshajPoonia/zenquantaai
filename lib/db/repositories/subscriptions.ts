@@ -296,20 +296,26 @@ class NeonSubscriptionsRepository {
   async ensureForUser(user: AuthUser): Promise<Subscription> {
     await neonProfilesRepository.ensureFromAuthUser(user)
 
-    const existing = await this.getByUserId(user.id)
+    return this.ensureForEnsuredUser(user.id)
+  }
+
+  // For callers that already ran neonProfilesRepository.ensureFromAuthUser
+  // in this request, so the user rows exist.
+  async ensureForEnsuredUser(userId: string): Promise<Subscription> {
+    const existing = await this.getByUserId(userId)
     if (existing) {
       return await this.refreshUsageWindow(existing)
     }
 
     const created = await getDatabaseClient()
       .insert(zenSubscriptions)
-      .values(buildPlanInsert(user.id, 'free'))
+      .values(buildPlanInsert(userId, 'free'))
       .onConflictDoNothing({ target: zenSubscriptions.userId })
       .returning()
 
     return created[0]
       ? rowToSubscription(created[0])
-      : (await this.getByUserId(user.id))!
+      : (await this.getByUserId(userId))!
   }
 
   async refreshUsageWindow(subscription: Subscription): Promise<Subscription> {

@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   await neonProfilesRepository.ensureFromAuthUser(auth.user)
 
   const [subscription, override] = await Promise.all([
-    neonSubscriptionsRepository.ensureForUser(auth.user),
+    neonSubscriptionsRepository.ensureForEnsuredUser(auth.user.id),
     neonUsageLimitOverridesRepository.getByUserId(auth.user.id),
   ])
   const effectiveSubscription = getEffectiveSubscription(subscription, override)

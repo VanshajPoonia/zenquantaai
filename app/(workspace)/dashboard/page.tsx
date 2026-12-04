@@ -57,20 +57,24 @@ export default async function DashboardPage({
   const activityType = isWorkspaceActivityType(requestedActivityType)
     ? requestedActivityType
     : null
-  const [subscription, override] = await Promise.all([
-    neonSubscriptionsRepository.ensureForUser(user),
+  // Two waves of queries: everything that needs only the user, then what
+  // needs the billing period and the project check.
+  const [subscription, override, projects, requests, conversations] = await Promise.all([
+    neonSubscriptionsRepository.ensureForEnsuredUser(user.id),
     neonUsageLimitOverridesRepository.getByUserId(user.id),
+    neonProjectsRepository.list(user.id, { limit: 100 }),
+    neonPlanRequestsRepository.listByUser(user.id),
+    neonConversationRepository.list(user.id, { limit: 8, includeMessages: false }),
   ])
   const effectiveSubscription = getEffectiveSubscription(subscription, override)
   const periodStart = new Date(subscription.currentPeriodStartedAt)
   const periodEnd = new Date(subscription.currentPeriodEndsAt)
-  const projects = await neonProjectsRepository.list(user.id, { limit: 100 })
   const activityProjectId = projects.some(
     (project) => project.id === requestedActivityProjectId
   )
     ? requestedActivityProjectId
     : null
-  const [usageEvents, imageEvents, requests, conversations, activity] = await Promise.all([
+  const [usageEvents, imageEvents, activity] = await Promise.all([
     neonUsageEventsRepository.listByUser(user.id, {
       from: periodStart,
       to: periodEnd,
@@ -79,8 +83,6 @@ export default async function DashboardPage({
       from: periodStart,
       to: periodEnd,
     }),
-    neonPlanRequestsRepository.listByUser(user.id),
-    neonConversationRepository.list(user.id, { limit: 8 }),
     neonActivityRepository.list(user.id, {
       limit: DEFAULT_ACTIVITY_LIMIT,
       projectId: activityProjectId,
