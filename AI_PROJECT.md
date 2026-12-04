@@ -29,7 +29,7 @@ This is the current six-assistant platform, not the old four-mode version.
 ## Implemented Features
 
 - Authenticated workspace.
-- Workspace Home as the authenticated `/` first screen for continuing recent work and opening core workspace tools.
+- Workspace Home for continuing recent work and opening core workspace tools. It opens from the sidebar Home row or the logo. A signed-in `/` opens a new chat.
 - ID/password auth backed by fresh Neon credentials.
 - Six assistant families.
 - Streamed text chat.
@@ -95,7 +95,7 @@ Mode mapping:
 
 ## Main Routes
 
-- `/`: main chat workspace (Workspace Home) for signed-in users. Signed-out visitors get the landing page (`components/landing/*`) with sign-up and sign-in built in. The workspace is rendered by `app/(workspace)/layout.tsx`.
+- `/`: main chat workspace (a new chat, with Workspace Home one click away) for signed-in users. Signed-out visitors get the landing page (`components/landing/*`) with sign-up and sign-in built in. The workspace is rendered by `app/(workspace)/layout.tsx`.
 - `/c/[id]`: the workspace with that chat open; the address follows the open chat (`lib/utils/chat-path.ts`).
 - `/dashboard`: user usage dashboard, shown inside the workspace layout (`app/(workspace)/dashboard`).
 - `/knowledge`: Files, the user's uploaded and imported files, shown inside the workspace layout; Ask Files opens over it.

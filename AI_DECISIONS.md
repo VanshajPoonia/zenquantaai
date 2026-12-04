@@ -130,7 +130,7 @@ Rationale: the popover and the studio each had their own editor dialog with the 
 
 ## Each Chat Has A URL; The Workspace Lives In A Route Group Layout
 
-Decision (2026-10-14): chats live at `/c/<id>` and everything else in the workspace at `/`. `app/(workspace)/layout.tsx` renders `ChatLayout` and its pages render nothing, so moving between `/` and `/c/<id>` (native `history.pushState`, Back/Forward, or a router navigation) never remounts the workspace. The chat context is the source of truth and writes the address; on load and on `popstate` it reads it. The address decides the first screen: `/` is Workspace Home, and the last chat is no longer restored from browser storage.
+Decision (2026-10-14): chats live at `/c/<id>` and everything else in the workspace at `/`. `app/(workspace)/layout.tsx` renders `ChatLayout` and its pages render nothing, so moving between `/` and `/c/<id>` (native `history.pushState`, Back/Forward, or a router navigation) never remounts the workspace. The chat context is the source of truth and writes the address; on load and on `popstate` it reads it. The address decides the first screen: `/` is a new chat (Workspace Home until 2026-12-04, see the entry below), and the last chat is no longer restored from browser storage.
 
 Rationale: back, refresh, bookmarks, new tabs and copied links did not work while the open chat lived only in localStorage. Tools stay dialogs without their own URLs; the existing `/?tool=` deep links still open them.
 
@@ -167,6 +167,8 @@ Rationale: the previous base `sm:max-w-lg` silently beat consumer `max-w-6xl` st
 ## New Chat Shows The Assistant Welcome Screen, Home Shows Workspace Home
 
 Decision (2026-10-14): `createNewChat` sets `isNewChatDraft` in `lib/chat-context.tsx`, and `ChatArea` renders `EmptyState` (assistant welcome plus starter prompts) for a draft instead of `WorkspaceHome`. `goHome`, project home, and opening a chat clear the flag. Workspace Home remains the first screen after sign-in and the logo/Home destination.
+
+Changed 2026-12-04: `isNewChatDraft` is gone. `/` opens a new chat, and Workspace Home shows only after the user opens it (`isWorkspaceHomeOpen` in `lib/chat-context.tsx`, resolved with the chat and project views by `getWorkspaceView` in `lib/utils/workspace-view.ts`). The owner asked for a fresh new chat on load. Home has a "Home" row in the sidebar, and the logo still opens it. `/c/<id>` and the `/?tool=`, `/?conversationId=` and `/?view=project` links work as before. Back to `/` shows a new chat, and a deleted open chat falls back to a new chat.
 
 ## Context Engine Is Tiered Memory + Governed Budget, Not A 5-Table Rewrite
 

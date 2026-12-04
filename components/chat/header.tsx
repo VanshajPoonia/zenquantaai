@@ -84,7 +84,7 @@ function HeaderIconButton({
 function ChatTitle() {
   const {
     currentChat,
-    isNewChatDraft,
+    workspaceView,
     renameChat,
     togglePinChat,
     deleteChat,
@@ -107,7 +107,7 @@ function ChatTitle() {
   }, [currentChat?.id])
 
   if (!currentChat) {
-    return isNewChatDraft ? (
+    return workspaceView === 'chat' ? (
       <span className="truncate px-2 text-[13px] text-muted-foreground">New chat</span>
     ) : null
   }

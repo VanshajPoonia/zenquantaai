@@ -1,11 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useChatContext } from '@/lib/chat-context'
 import { useStableCallback } from '@/hooks/useStableCallback'
-import { getChatIdFromPath } from '@/lib/utils/chat-path'
 import { getUpgradeNudgeForError } from '@/lib/billing/upgrade-nudges'
 import { AssistantHandoffTarget } from '@/lib/config/assistant-handoffs'
 import {
@@ -29,8 +27,7 @@ export function ChatArea({
   const {
     currentChat,
     activeProjectHomeId,
-    isNewChatDraft,
-    hasLoadedWorkspaceData,
+    workspaceView,
     sendMessage,
     regenerateLastResponse,
     retryLastMessage,
@@ -295,14 +292,10 @@ export function ChatArea({
   const onHandoff = useStableCallback(handleHandoffMessage)
   const onQualityAction = useStableCallback(handleQualityActionMessage)
 
-  const pathname = usePathname()
-  // While a linked chat loads, show a quiet placeholder rather than mounting
-  // Workspace Home, which would fetch its own data for nothing.
-  const isOpeningLinkedChat =
-    !hasLoadedWorkspaceData && !currentChat && getChatIdFromPath(pathname) !== null
-  const showProjectHome = !currentChat && Boolean(activeProjectHomeId)
-  const showWorkspaceHome =
-    !currentChat && !activeProjectHomeId && !isNewChatDraft && !isOpeningLinkedChat
+  const showProjectHome = workspaceView === 'project-home'
+  // While a linked chat loads, show a quiet placeholder rather than a new chat.
+  const isOpeningLinkedChat = workspaceView === 'opening-chat'
+  const showWorkspaceHome = workspaceView === 'home'
   const showEmptyState = (currentChat?.messages.length ?? 0) === 0
   const upgradeErrorNudge = getUpgradeNudgeForError(streamingState.error)
 

@@ -66,6 +66,38 @@ test.describe('Zenquanta signed-in smoke', () => {
     }
   }
 
+  test('opens on a new chat at the root', async ({ browser }) => {
+    const context = await browser.newContext({ storageState })
+    const page = await context.newPage()
+    const pageErrors = collectPageErrors(page)
+
+    await gotoSmokeRoute(page, '/')
+
+    await expect(page.getByRole('heading', { name: 'What are we working on?' })).toBeVisible({
+      timeout: 30_000,
+    })
+    await expect(page.getByText('Pick up a chat, open a project')).toHaveCount(0)
+    expect(pageErrors).toEqual([])
+    await context.close()
+  })
+
+  test('a chat link still opens that chat after a reload', async ({ browser }) => {
+    const context = await browser.newContext({ storageState })
+    const page = await context.newPage()
+
+    await gotoSmokeRoute(page, '/')
+    const firstChat = page.locator('a[href^="/c/"]').first()
+    await expect(firstChat).toBeVisible({ timeout: 30_000 })
+    await firstChat.click()
+    await expect(page).toHaveURL(/\/c\//)
+    const chatUrl = page.url()
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('[id^="message-"]').first()).toBeVisible({ timeout: 30_000 })
+    expect(page.url()).toBe(chatUrl)
+    await context.close()
+  })
+
   test('a short chat gets a streamed reply', async ({ browser }) => {
     test.skip(!sendChat, 'Set SMOKE_CHAT=1 to send a real message')
     test.setTimeout(120_000)

@@ -105,6 +105,7 @@ import {
 } from '@/lib/utils/chat'
 import { readNdjsonStream } from '@/lib/utils/stream'
 import { getChatIdFromPath, getChatPath, isWorkspacePath } from '@/lib/utils/chat-path'
+import { getWorkspaceView, WorkspaceView } from '@/lib/utils/workspace-view'
 import { sessionHintCookie } from '@/lib/utils/session-hint'
 import { toast } from 'sonner'
 import {
@@ -252,7 +253,7 @@ interface ChatContextType {
   openConversation: (conversationId: string) => Promise<Conversation | null>
   loadOlderMessages: (conversationId: string) => Promise<void>
   activeProjectHomeId: string | null
-  isNewChatDraft: boolean
+  workspaceView: WorkspaceView
   hasLoadedWorkspaceData: boolean
   openProjectHome: (projectId: string) => void
   goHome: () => void
@@ -475,9 +476,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [selectedProjectIdState, setSelectedProjectIdState] =
     useState<ProjectFilterId>('all')
   const [activeProjectHomeId, setActiveProjectHomeId] = useState<string | null>(null)
-  // True after "New chat" so the chat area shows the assistant welcome screen
-  // instead of Workspace Home. Cleared by goHome and once a chat is current.
-  const [isNewChatDraft, setIsNewChatDraft] = useState(false)
+  // True after the user opens Workspace Home. Without it "/" is a new chat.
+  const [isWorkspaceHomeOpen, setIsWorkspaceHomeOpen] = useState(false)
   const [promptLibrary, setPromptLibrary] = useState<PromptLibraryItem[]>([])
   const [promptWorkflows, setPromptWorkflows] = useState<PromptWorkflow[]>([])
   const [customAssistants, setCustomAssistants] = useState<CustomAssistant[]>([])
@@ -521,6 +521,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     () => sortConversationSummaries(conversations.map(toConversationSummary)),
     [conversations]
   )
+
+  // While a linked chat loads, the chat area waits instead of showing a new chat.
+  const workspaceView = getWorkspaceView({
+    hasChat: Boolean(currentChat),
+    activeProjectHomeId,
+    isHomeOpen: isWorkspaceHomeOpen,
+    isOpeningLinkedChat:
+      !hasLoadedWorkspaceData && !currentChat && getChatIdFromPath(pathname) !== null,
+  })
 
   // A send can keep streaming in the background after the user navigates to
   // a different conversation (see the shouldFollow* checks below). Scope the
@@ -574,7 +583,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setCurrentChatState(null)
     setProjects([])
     setActiveProjectHomeId(null)
-    setIsNewChatDraft(false)
+    setIsWorkspaceHomeOpen(false)
     setPromptLibrary([])
     setPromptWorkflows([])
     setCustomAssistants([])
@@ -822,7 +831,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       await runLocalImport(user.id)
 
       // The address decides which chat opens: /c/<id> opens that chat and "/"
-      // opens Workspace Home. The linked chat loads alongside everything else
+      // opens a new chat. The linked chat loads alongside everything else
       // instead of after the chat list.
       const routeChatId = getChatIdFromPath(window.location.pathname)
       const routeChatRequest = routeChatId
@@ -1410,7 +1419,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
-  const goHome = useCallback(() => {
+  // Clears the open chat. Home is shown only when asked for, otherwise the
+  // chat area falls back to a new chat in the default assistant.
+  const resetChatView = useCallback((showHome: boolean) => {
     chatNavigationIdRef.current += 1
     leavePageRoute('/')
     streamAbortRef.current?.abort()
@@ -1420,7 +1431,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setStreamingState({ status: 'idle' })
     setSearchQuery('')
     setActiveProjectHomeId(null)
-    setIsNewChatDraft(false)
+    setIsWorkspaceHomeOpen(showHome)
     setCurrentChatState(null)
     currentChatRef.current = null
     setCurrentCustomAssistantId(null)
@@ -1430,6 +1441,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       createSessionSettings(appSettings.defaultMode, appSettings.sessionDefaults)
     )
   }, [appSettings, leavePageRoute])
+
+  const goHome = useCallback(() => resetChatView(true), [resetChatView])
+  const goToNewChat = useCallback(() => resetChatView(false), [resetChatView])
 
   const openProjectHome = useCallback(
     (projectId: string) => {
@@ -1538,7 +1552,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     setStreamingState({ status: 'idle' })
     setSearchQuery('')
     setActiveProjectHomeId(null)
-    setIsNewChatDraft(true)
+    setIsWorkspaceHomeOpen(false)
     setCurrentChatState(null)
     currentChatRef.current = null
     setCurrentCustomAssistantId(null)
@@ -1547,7 +1561,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [currentMode, leavePageRoute, sessionSettings])
 
   useEffect(() => {
-    if (currentChat?.id) setIsNewChatDraft(false)
+    if (currentChat?.id) setIsWorkspaceHomeOpen(false)
   }, [currentChat?.id])
 
   // Keep the address bar on the open chat: /c/<id> for a chat, "/" otherwise.
@@ -1591,7 +1605,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       const chatId = getChatIdFromPath(window.location.pathname)
 
       if (!chatId) {
-        goHome()
+        goToNewChat()
         return
       }
       if (currentChatRef.current?.id === chatId) return
@@ -1600,13 +1614,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         if (conversation) return
         toast.error('That chat could not be found. It may have been deleted.')
         window.history.replaceState(null, '', '/')
-        goHome()
+        goToNewChat()
       })
     }
 
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
-  }, [authState.status, hasLoadedWorkspaceData, goHome, openConversation])
+  }, [authState.status, hasLoadedWorkspaceData, goToNewChat, openConversation])
 
   // Name the tab (and its history entries) after the open chat.
   const openChatTitle = currentChat?.title ?? null
@@ -3587,7 +3601,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       openConversation,
       loadOlderMessages,
       activeProjectHomeId,
-      isNewChatDraft,
+      workspaceView,
       hasLoadedWorkspaceData,
       openProjectHome,
       goHome,
@@ -3688,7 +3702,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       authState,
       awaitRecommendationDecision,
       activeProjectHomeId,
-      isNewChatDraft,
+      workspaceView,
       hasLoadedWorkspaceData,
       beginPromptPrecheck,
       chats,

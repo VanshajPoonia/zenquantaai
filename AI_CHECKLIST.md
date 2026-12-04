@@ -201,7 +201,7 @@ Current Neon-backed runtime routes:
 - billing enforcement and image usage logging inside `/api/images/generate`
 - `/api/images/history`
 - `/api/dashboard` and `/dashboard`
-- `/api/workspace-home` and the authenticated `/` Workspace Home
+- `/api/workspace-home` and Workspace Home (sidebar Home row)
 - `/api/account/delete-data/preview`
 - `/api/account/delete-data`
 - `/pricing` and `/api/plan-requests`
