@@ -70,6 +70,7 @@ This is the current six-assistant platform, not the old four-mode version.
 - OpenAI-compatible Model API at `/api/v1` for zq, metered per request under Zenquanta model names.
 - Installable web app (manifest, icons, Install app menu item).
 - Terms, privacy and zq docs pages.
+- robots.txt, a sitemap of the public pages and canonical tags on `zqai.vanshajpoonia.com` (`lib/config/site.ts`).
 
 Prompt workflow v1 runs are intentionally simple: each step is queued as a normal chat or Prism image send using the chosen assistant family. There is no background automation engine, and normal usage logging remains the billing/usage source of truth.
 

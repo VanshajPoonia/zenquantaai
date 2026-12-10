@@ -6,6 +6,20 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-11 - robots.txt, sitemap and canonical tags for Search Console (Claude Code, user-requested)
+
+**Goal**: the owner added `zqai.vanshajpoonia.com` to Google Search Console and asked to fix what it showed. Google had never seen the site ("URL is unknown to Google"). There was no robots.txt, no sitemap and no canonical. The same app serves 200 on `zqai.vercel.app`, `www.zqai`, `zenquantaai` and `www.zenquantaai`, so Google could split it across hosts.
+
+**What changed**:
+- `lib/config/site.ts` holds `SITE_URL` (`https://zqai.vanshajpoonia.com`) and `PUBLIC_PATHS`, the 11 pages readable without signing in.
+- `app/robots.ts` allows everything but `/api/` and names the sitemap. `app/sitemap.ts` lists `PUBLIC_PATHS`.
+- The root layout sets `metadataBase`. Each public page sets its own `alternates.canonical`: `/`, `/pricing`, `/docs/cli`, `/privacy`, `/terms` and the six assistant pages. There's no canonical in a layout, because it would also land on `/c/<id>` and the public share pages.
+- No host redirects. The zq CLI calls `zqai.vercel.app`, so redirecting that host could break it.
+
+**Verified**: typecheck passed, eslint was clean on the changed files, and the production build passed. The built HTML for `/`, `/nova`, `/docs/cli` and `/terms` carries the canonical. `/pricing` is dynamic, so it renders at request time. Unit tests weren't run because no tested code changed.
+
+**Next**: after deploy, submit `https://zqai.vanshajpoonia.com/sitemap.xml` in Search Console and request indexing for `/`. When adding a public page, add it to `PUBLIC_PATHS` and give it a canonical.
+
 ## 2026-12-04 - UX review fixes: Home entry, faster Usage & plan, new chat on load, pointer cursor (Claude Code, user-requested)
 
 **Goal**: four items from the owner's review. After sign-up the first page (Workspace Home, with "Run a playbook") could not be reopened. Usage & plan was slow. The app should open on a new chat. The mouse pointer did not change over menus and selects.
