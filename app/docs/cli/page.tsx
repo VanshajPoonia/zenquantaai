@@ -4,6 +4,7 @@ import { StaticPage } from '@/components/static/static-page'
 export const metadata: Metadata = {
   title: 'zq: Forge in your terminal | Zenquanta AI',
   description: 'Install zq, sign in, and let Forge read, edit and run code in your project.',
+  alternates: { canonical: '/docs/cli' },
 }
 
 export default function CliDocsPage() {

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { StaticPage } from '@/components/static/static-page'
 import { SUPPORT_EMAIL } from '@/lib/config/contact'
 
-export const metadata: Metadata = { title: 'Terms | Zenquanta AI' }
+export const metadata: Metadata = { title: 'Terms | Zenquanta AI', alternates: { canonical: '/terms' } }
 
 export default function TermsPage() {
   return (

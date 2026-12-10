@@ -48,7 +48,7 @@ function getPlanRequestBannerClass(status: string) {
   }
 }
 
-export const metadata: Metadata = { title: 'Plans · Zenquanta AI' }
+export const metadata: Metadata = { title: 'Plans · Zenquanta AI', alternates: { canonical: '/pricing' } }
 
 export default async function PricingPage({
   searchParams,

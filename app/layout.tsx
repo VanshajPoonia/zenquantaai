@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from '@/components/ui/sonner'
+import { SITE_URL } from '@/lib/config/site'
 import './globals.css'
 
 const geistSans = Geist({
@@ -14,6 +15,7 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Zenquanta AI | Nova, Velora, Axiom, Forge, Pulse, Prism',
   description:
     'A premium AI workspace built around Nova, Velora, Axiom, Forge, Pulse, and Prism for general work, creativity, reasoning, coding, live research, and image generation.',
