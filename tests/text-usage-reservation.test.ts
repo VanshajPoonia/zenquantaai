@@ -110,6 +110,22 @@ describe('text usage reservation', () => {
     expect(mocks.releaseTextUsage).not.toHaveBeenCalled()
   })
 
+  it('records the event for the user who holds the reservation', async () => {
+    const reservation = await TextUsageReservation.reserve({
+      userId: 'user-a',
+      walletType: 'core_tokens',
+      estimatedPromptTokens: 100,
+      maxOutputTokens: 800,
+      effective,
+    })
+
+    await reservation.settle({ userId: 'user-b', assistantFamily: 'nova', mode: 'general', model: 'm', walletType: 'core_tokens', usage })
+
+    expect(mocks.settleTextUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ event: expect.objectContaining({ userId: 'user-a' }) })
+    )
+  })
+
   it('refuses when the plan has no room left', async () => {
     mocks.reserveTextUsage.mockResolvedValue(null)
     await expect(

@@ -64,7 +64,7 @@ export class TextUsageReservation {
       subscriptionId: this.subscriptionId,
       walletType: this.walletType,
       reservedTokens: this.reservedTokens,
-      event,
+      event: { ...event, userId: this.userId },
     })
     this.open = false
     return saved

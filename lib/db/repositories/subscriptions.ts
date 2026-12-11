@@ -584,7 +584,7 @@ class NeonSubscriptionsRepository {
 
   /**
    * Moves a reservation to actual usage and saves its usage event in one transaction.
-   * If this throws, neither write landed and the caller can still release the reservation.
+   * Postgres rolls both back when it rejects one. A lost reply after a commit is the known gap.
    */
   async settleTextUsage(input: TextSettlementInput): Promise<UsageEvent> {
     await neonUsersRepository.ensureUserReference(input.event.userId)

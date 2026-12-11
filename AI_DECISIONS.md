@@ -2,7 +2,7 @@
 
 ## A Text Charge And Its Usage Event Are One Transaction
 
-Decision (2026-12-12): settling a text reservation is one `db.batch` with the wallet UPDATE and the `zen_usage_events` INSERT, built by `buildTextSettlementQueries` in `lib/db/repositories/subscriptions.ts`. If the batch fails, nothing was written and the reservation is refunded. Chat, the agent meter and `TextUsageReservation` all settle this way.
+Decision (2026-12-12): settling a text reservation is one `db.batch` with the wallet UPDATE and the `zen_usage_events` INSERT, built by `buildTextSettlementQueries` in `lib/db/repositories/subscriptions.ts`. When Postgres rejects the batch it rolls back and the reservation is refunded. A lost reply after a commit is the remaining known gap. Chat, the agent meter and `TextUsageReservation` all settle this way.
 
 ## Prime Agent Output Cap Is 32,000
 

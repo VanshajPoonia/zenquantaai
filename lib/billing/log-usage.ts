@@ -27,7 +27,7 @@ export async function logImageUsage(input: {
 
 /**
  * Moves a text reservation to the real usage and saves its usage event in one transaction.
- * If it throws, nothing was written and the reservation can still be released.
+ * Postgres rolls both back when it rejects one. A lost reply after a commit is the known gap.
  */
 export async function settleTextUsage(input: {
   subscriptionId: string

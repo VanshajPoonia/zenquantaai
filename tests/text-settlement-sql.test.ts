@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 
@@ -26,6 +26,10 @@ const event = {
 }
 
 describe('text settlement SQL', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('charges the reserved subscription the tokens the event records', () => {
     // A placeholder URL: toSQL() builds the statements without a connection.
     vi.stubEnv('DATABASE_URL', 'postgres://user:pass@localhost:5432/none')
@@ -44,6 +48,5 @@ describe('text settlement SQL', () => {
     const insertSql = insert.toSQL()
     expect(insertSql.sql).toMatch(/^insert into "zen_usage_events"/)
     expect(insertSql.params).toEqual(expect.arrayContaining(['sub-1', 150]))
-    vi.unstubAllEnvs()
   })
 })
