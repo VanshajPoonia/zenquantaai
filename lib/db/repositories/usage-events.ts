@@ -32,7 +32,7 @@ function normalizeLimit(value: number | null | undefined): number | null {
   return Math.max(1, Math.min(MAX_EVENT_LIST_LIMIT, Math.floor(value)))
 }
 
-function rowToUsageEvent(row: UsageEventRow): UsageEvent {
+export function rowToUsageEvent(row: UsageEventRow): UsageEvent {
   return {
     id: row.id,
     userId: row.userId,
@@ -54,6 +54,31 @@ function rowToUsageEvent(row: UsageEventRow): UsageEvent {
     surface: row.surface as UsageEvent['surface'],
     agentRunId: row.agentRunId,
     createdAt: toIsoString(row.createdAt),
+  }
+}
+
+export function toUsageEventValues(
+  event: Omit<UsageEvent, 'id' | 'createdAt'>
+): typeof zenUsageEvents.$inferInsert {
+  return {
+    userId: event.userId,
+    subscriptionId: event.subscriptionId,
+    conversationId: event.conversationId ?? null,
+    messageId: event.messageId ?? null,
+    assistantFamily: event.assistantFamily,
+    mode: event.mode,
+    model: event.model,
+    walletType: event.walletType,
+    promptTokens: event.promptTokens,
+    completionTokens: event.completionTokens,
+    totalTokens: event.totalTokens,
+    rawCostUsd: String(event.rawCostUsd),
+    displayedCostUsd: String(event.displayedCostUsd),
+    displayMultiplier: String(event.displayMultiplier),
+    marginUsd: String(event.marginUsd),
+    creditsConsumed: event.creditsConsumed,
+    surface: event.surface ?? 'web',
+    agentRunId: event.agentRunId ?? null,
   }
 }
 
@@ -129,26 +154,7 @@ class NeonUsageEventsRepository {
 
     const rows = await getDatabaseClient()
       .insert(zenUsageEvents)
-      .values({
-        userId: event.userId,
-        subscriptionId: event.subscriptionId,
-        conversationId: event.conversationId ?? null,
-        messageId: event.messageId ?? null,
-        assistantFamily: event.assistantFamily,
-        mode: event.mode,
-        model: event.model,
-        walletType: event.walletType,
-        promptTokens: event.promptTokens,
-        completionTokens: event.completionTokens,
-        totalTokens: event.totalTokens,
-        rawCostUsd: String(event.rawCostUsd),
-        displayedCostUsd: String(event.displayedCostUsd),
-        displayMultiplier: String(event.displayMultiplier),
-        marginUsd: String(event.marginUsd),
-        creditsConsumed: event.creditsConsumed,
-        surface: event.surface ?? 'web',
-        agentRunId: event.agentRunId ?? null,
-      })
+      .values(toUsageEventValues(event))
       .returning()
 
     return rowToUsageEvent(rows[0])
