@@ -286,15 +286,15 @@ Current tier model map from `lib/config/assistants.ts`:
 
 - Free and Basic:
   - Nova: `openai/gpt-4.1-mini`
-  - Velora: `google/gemini-2.5-flash`
+  - Velora: `google/gemini-3.5-flash-lite`
   - Axiom: `deepseek/deepseek-chat-v3.1`
   - Forge: `qwen/qwen3-coder`
-  - Pulse: `x-ai/grok-4.1-fast`
+  - Pulse: `x-ai/grok-4.20`
   - Prism: `google/gemini-2.5-flash-image`
 - Pro:
   - Nova: `openai/gpt-5`
-  - Velora: `google/gemini-2.5-pro`
-  - Axiom: `google/gemini-2.5-pro`
+  - Velora: `google/gemini-3.1-pro-preview`
+  - Axiom: `google/gemini-3.1-pro-preview`
   - Forge: `openai/gpt-5.3-codex`
   - Pulse: `x-ai/grok-4.20`
   - Prism: `google/gemini-2.5-flash-image`
@@ -304,14 +304,14 @@ Current tier model map from `lib/config/assistants.ts`:
   - Axiom: `google/gemini-3.1-pro-preview`
   - Forge: `anthropic/claude-sonnet-4.6`
   - Pulse: `x-ai/grok-4.20`
-  - Prism: `openai/gpt-5-image`
+  - Prism: `google/gemini-3-pro-image`
 - Prime:
   - Nova: `openai/gpt-5.4`
   - Velora: `anthropic/claude-opus-4.6`
   - Axiom: `google/gemini-3.1-pro-preview`
   - Forge: `anthropic/claude-opus-4.6`
   - Pulse: `x-ai/grok-4.20`
-  - Prism: `openai/gpt-5-image`
+  - Prism: `google/gemini-3-pro-image`
 
 Model pricing figures in `lib/config/pricing.ts` are configurable estimates and should be reviewed against current OpenRouter pricing before production billing decisions.
 

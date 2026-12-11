@@ -1,5 +1,17 @@
 # AI Architecture Decisions
 
+## Retired OpenRouter Models Replaced
+
+Decision (2026-12-11, found in eval round 2): four configured models had no provider left on OpenRouter, so those requests failed with a 404. Each got the nearest live model from the same provider:
+
+| Retired | Replacement | Used for |
+|---|---|---|
+| `google/gemini-2.5-flash` | `google/gemini-3.5-flash-lite` ($0.30/$2.50 per 1M) | Free and Basic Velora, the Swift override, memory summary, memory extraction, the OpenRouter search fallback |
+| `google/gemini-2.5-pro` | `google/gemini-3.1-pro-preview` (already Ultra and Prime Axiom) | Pro Velora and Axiom |
+| `openai/gpt-5-image` | `google/gemini-3-pro-image` (17 s and $0.137 for one test image) | Ultra and Prime Prism |
+
+`openai/gpt-5.4-image-2` was tried first for images. It took 92 s and $0.22 for one image, which is past the 45 s image timeout. The unused `x-ai/grok-4.1-fast` and `google/gemini-2.5-flash-image-preview` pricing entries were removed. Credits per image did not change. Ultra and Prime raw cost per image went from $0.11 to $0.14.
+
 ## Admin Is A Database Role Only
 
 Decision (2026-12-11, owner): admin comes only from `zen_profiles.role` (kept in step with `zen_users.role`). The hardcoded login fallback in `lib/db/repositories/profiles.ts` is gone. Production was checked first and that account already holds `admin` in both tables.

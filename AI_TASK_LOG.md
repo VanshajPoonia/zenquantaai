@@ -6,6 +6,19 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-11 - Eval round 2, retired models and the prompt-injection check (Claude Code, user-requested)
+
+**Goal**: run eval round 2 and the manual prompt-injection check from the launch task list.
+
+**What changed**:
+- Eval round 2 found that `google/gemini-2.5-flash`, `google/gemini-2.5-pro` and `openai/gpt-5-image` have no provider left on OpenRouter. Free and Basic Velora, Pro Velora and Axiom, Ultra and Prime Prism, the Swift override, memory summary and extraction, and the search fallback all called a dead model. The replacements are in `AI_DECISIONS.md`.
+- `evals/chat/tasks.json`: the grammar check accepts a bolded word.
+- Round 2 and injection results are in `docs/launch/specs/05-evals-and-limits.md` and `evals/results/2026-12-11-*.json`.
+
+**Verified**: full vitest suite and typecheck. Chat evals: Free 12/12, Pro 12/12, Ultra 12/12. Coding evals: Pro 6/6, Ultra 6/6. One Ultra image went through `/api/images/generate` in 37 s. The smoke account's subscription row was saved before the plan switches and restored after. The zq eval token was revoked.
+
+**Risky or open**: Prime can't run Opus at its 64,000 output cap while the OpenRouter account holds about $8. Retired models fail quietly until someone hits them, so checking the configured IDs against `https://openrouter.ai/api/v1/models` now and then would catch the next one. `lib/config/pricing.ts` has stale prices for some live models (for example `openai/gpt-5.4` and `openai/gpt-5.3-codex` are now higher upstream).
+
 ## 2026-12-11 - Admin role comes only from the database (Claude Code, user-requested)
 
 **Goal**: close the launch task to check the owner's admin account in production and then make admin a database role only.

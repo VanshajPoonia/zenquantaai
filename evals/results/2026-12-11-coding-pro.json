@@ -1,0 +1,88 @@
+{
+  "ranAt": "2026-12-11T14:17:50.467Z",
+  "summary": [
+    {
+      "model": "forge",
+      "passed": 6,
+      "total": 6,
+      "avgCostUsd": 0.02265,
+      "avgBillableTokens": 9042,
+      "avgSteps": 5.8,
+      "avgSeconds": 50
+    }
+  ],
+  "results": [
+    {
+      "model": "forge",
+      "task": "cli-flag",
+      "passed": true,
+      "seconds": 46,
+      "exit": 0,
+      "steps": 5,
+      "prompt": 18490,
+      "completion": 534,
+      "billable": 9578,
+      "cost": 0.023304
+    },
+    {
+      "model": "forge",
+      "task": "fix-from-log",
+      "passed": true,
+      "seconds": 45,
+      "exit": 0,
+      "steps": 6,
+      "prompt": 25630,
+      "completion": 403,
+      "billable": 10367,
+      "cost": 0.023076
+    },
+    {
+      "model": "forge",
+      "task": "off-by-one",
+      "passed": true,
+      "seconds": 48,
+      "exit": 0,
+      "steps": 5,
+      "prompt": 20444,
+      "completion": 364,
+      "billable": 8598,
+      "cost": 0.019505
+    },
+    {
+      "model": "forge",
+      "task": "readme-usage",
+      "passed": true,
+      "seconds": 30,
+      "exit": 0,
+      "steps": 4,
+      "prompt": 16703,
+      "completion": 238,
+      "billable": 7956,
+      "cost": 0.016838
+    },
+    {
+      "model": "forge",
+      "task": "rename",
+      "passed": true,
+      "seconds": 84,
+      "exit": 0,
+      "steps": 9,
+      "prompt": 37017,
+      "completion": 1384,
+      "billable": 7646,
+      "cost": 0.030329
+    },
+    {
+      "model": "forge",
+      "task": "validate-input",
+      "passed": true,
+      "seconds": 46,
+      "exit": 0,
+      "steps": 6,
+      "prompt": 24775,
+      "completion": 420,
+      "billable": 10105,
+      "cost": 0.022828
+    }
+  ]
+}
