@@ -9,36 +9,13 @@ import { neonUsersRepository } from './users'
 
 type ProfileRow = typeof zenProfiles.$inferSelect
 
-const HARDCODED_ADMIN_LOGIN_IDS = new Set(['kayla.viehland'])
-const HARDCODED_ADMIN_EMAILS = new Set(['kayla.viehland@login.zenquanta.local'])
-
-function isHardcodedAdminIdentity(input: {
-  loginId?: string | null
-  email?: string | null
-}): boolean {
-  const loginId = input.loginId?.trim().toLowerCase() ?? null
-  const email = input.email?.trim().toLowerCase() ?? null
-
-  return Boolean(
-    (loginId && HARDCODED_ADMIN_LOGIN_IDS.has(loginId)) ||
-      (email && HARDCODED_ADMIN_EMAILS.has(email))
-  )
-}
-
 function rowToProfile(row: ProfileRow): Profile {
-  const forcedRole: Role = isHardcodedAdminIdentity({
-    loginId: row.loginId,
-    email: row.email,
-  })
-    ? 'admin'
-    : (row.role as Role)
-
   return {
     userId: row.userId,
     loginId: row.loginId,
     email: row.email,
     displayName: row.displayName,
-    role: forcedRole,
+    role: row.role as Role,
     createdAt: toIsoString(row.createdAt),
     updatedAt: toIsoString(row.updatedAt),
   }
@@ -66,10 +43,7 @@ class NeonProfilesRepository {
 
   async ensureFromAuthUser(user: AuthUser): Promise<Profile> {
     const existing = await this.get(user.id)
-    const forcedAdminRole: Role | undefined = isHardcodedAdminIdentity(user)
-      ? 'admin'
-      : undefined
-    const role = forcedAdminRole ?? existing?.role ?? user.role ?? 'user'
+    const role = existing?.role ?? user.role ?? 'user'
 
     await neonUsersRepository.upsertFromAuthUser({
       ...user,
@@ -79,8 +53,7 @@ class NeonProfilesRepository {
     if (existing) {
       const needsUpdate =
         existing.loginId !== (user.loginId ?? null) ||
-        existing.email !== (user.email ?? null) ||
-        (forcedAdminRole === 'admin' && existing.role !== 'admin')
+        existing.email !== (user.email ?? null)
 
       if (!needsUpdate) return existing
 
@@ -89,7 +62,6 @@ class NeonProfilesRepository {
         .set({
           loginId: user.loginId ?? null,
           email: user.email ?? null,
-          ...(forcedAdminRole ? { role: forcedAdminRole } : {}),
           updatedAt: new Date(),
         })
         .where(eq(zenProfiles.userId, user.id))
