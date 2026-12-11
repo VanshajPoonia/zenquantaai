@@ -40,7 +40,7 @@ import { retrieveDurableMemoryContext } from '@/lib/ai/memory-retrieval'
 import { retrieveCrossChatContext } from '@/lib/ai/cross-chat-recall'
 import { calculateTextUsageEstimate } from '@/lib/billing/costs'
 import { enforceTextUsage, getEffectiveSubscription } from '@/lib/billing/enforce'
-import { recordTextUsageEvent } from '@/lib/billing/log-usage'
+import { settleTextUsage } from '@/lib/billing/log-usage'
 import { getAssistantFamilyFromMode } from '@/lib/config/assistants'
 import {
   buildWebSearchQuery,
@@ -299,6 +299,7 @@ export async function POST(request: NextRequest) {
     let accumulated = ''
     let persistedMessageSources: MessageSource[] = []
     let textUsageReservation: {
+      subscriptionId: string
       walletType: 'core_tokens' | 'tier_tokens'
       reservedTokens: number
     } | null = null
@@ -766,6 +767,7 @@ export async function POST(request: NextRequest) {
       }
 
       textUsageReservation = {
+        subscriptionId: reservedSubscription.id,
         walletType: reservationWalletType,
         reservedTokens,
       }
@@ -823,15 +825,10 @@ export async function POST(request: NextRequest) {
       settleStoppedReply = async () => {
         if (!textUsageReservation) return
         const usage = buildReplyUsage(accumulated)
-        const finalized = await neonSubscriptionsRepository.finalizeTextUsage({
-          userId: auth.user.id,
+        await settleTextUsage({
+          subscriptionId: textUsageReservation.subscriptionId,
           walletType: textUsageReservation.walletType,
           reservedTokens: textUsageReservation.reservedTokens,
-          actualTokens: usage.totalTokens,
-        })
-        textUsageReservation = null
-        await recordTextUsageEvent({
-          subscriptionId: finalized.id,
           event: {
             userId: auth.user.id,
             conversationId: persistedConversation.id,
@@ -843,6 +840,7 @@ export async function POST(request: NextRequest) {
             usage,
           },
         })
+        textUsageReservation = null
       }
 
       await writer.write(
@@ -1005,16 +1003,10 @@ export async function POST(request: NextRequest) {
           placeholder
       )
 
-      const finalizedSubscription = await neonSubscriptionsRepository.finalizeTextUsage({
-        userId: auth.user.id,
+      await settleTextUsage({
+        subscriptionId: textUsageReservation.subscriptionId,
         walletType: textUsageReservation.walletType,
         reservedTokens: textUsageReservation.reservedTokens,
-        actualTokens: usage.totalTokens,
-      })
-      textUsageReservation = null
-
-      await recordTextUsageEvent({
-        subscriptionId: finalizedSubscription.id,
         event: {
           userId: auth.user.id,
           conversationId: savedConversation.id,
@@ -1026,6 +1018,7 @@ export async function POST(request: NextRequest) {
           usage,
         },
       })
+      textUsageReservation = null
 
       await writer.write(
         encodeStreamEvent({
