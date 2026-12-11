@@ -8,7 +8,7 @@
   { "id": "artifact-checklist", "mode": "general", "prompt": "Write a three-item packing checklist for a beach day and save it as an artifact.", "expectTool": "save_artifact", "answer": "." },
   { "id": "artifact-brief", "mode": "creative", "prompt": "Save an artifact titled Launch brief with two sentences describing a coffee shop's opening day.", "expectTool": "save_artifact", "answer": "." },
   { "id": "none-math", "mode": "logic", "prompt": "What is 17 times 23?", "expectTool": null, "answer": "391" },
-  { "id": "none-grammar", "mode": "creative", "prompt": "Fix the grammar: we is going home now.", "expectTool": null, "answer": "[Ww]e are going home" },
+  { "id": "none-grammar", "mode": "creative", "prompt": "Fix the grammar: we is going home now.", "expectTool": null, "answer": "[Ww]e \\*{0,2}are\\*{0,2} going home" },
   { "id": "none-recursion", "mode": "code", "prompt": "Explain recursion in one sentence.", "expectTool": null, "answer": "itself" },
   { "id": "none-spanish", "mode": "general", "prompt": "Translate good morning to Spanish.", "expectTool": null, "answer": "[Bb]uenos d" }
 ]
