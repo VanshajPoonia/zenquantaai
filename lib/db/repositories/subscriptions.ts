@@ -582,37 +582,6 @@ class NeonSubscriptionsRepository {
       .where(eq(zenSubscriptions.userId, input.userId))
   }
 
-  /** Adjusts a reservation to actual usage once generation completes successfully. */
-  async finalizeTextUsage(input: {
-    userId: string
-    walletType: 'core_tokens' | 'tier_tokens'
-    reservedTokens: number
-    actualTokens: number
-  }): Promise<Subscription> {
-    const delta = input.actualTokens - input.reservedTokens
-
-    const rows = await getDatabaseClient()
-      .update(zenSubscriptions)
-      .set({
-        ...(input.walletType === 'tier_tokens'
-          ? {
-              tierTokensUsed: sql`greatest(${zenSubscriptions.tierTokensUsed} + ${delta}, 0)`,
-            }
-          : {
-              coreTokensUsed: sql`greatest(${zenSubscriptions.coreTokensUsed} + ${delta}, 0)`,
-            }),
-        updatedAt: new Date(),
-      })
-      .where(eq(zenSubscriptions.userId, input.userId))
-      .returning()
-
-    if (!rows[0]) {
-      throw new Error('Unable to finalize text usage for subscription.')
-    }
-
-    return rowToSubscription(rows[0])
-  }
-
   /**
    * Moves a reservation to actual usage and saves its usage event in one transaction.
    * If this throws, neither write landed and the caller can still release the reservation.

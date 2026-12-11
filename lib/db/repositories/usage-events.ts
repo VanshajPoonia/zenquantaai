@@ -148,17 +148,6 @@ class NeonUsageEventsRepository {
   ): Promise<UsageEvent[]> {
     return await this.list({ ...filters, userId })
   }
-
-  async create(event: Omit<UsageEvent, 'id' | 'createdAt'>): Promise<UsageEvent> {
-    await neonUsersRepository.ensureUserReference(event.userId)
-
-    const rows = await getDatabaseClient()
-      .insert(zenUsageEvents)
-      .values(toUsageEventValues(event))
-      .returning()
-
-    return rowToUsageEvent(rows[0])
-  }
 }
 
 class NeonImageGenerationEventsRepository {

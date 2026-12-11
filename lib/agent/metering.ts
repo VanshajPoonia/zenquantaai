@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { neonAgentRunsRepository, neonSubscriptionsRepository } from '@/lib/db/repositories'
-import { recordTextUsageEvent } from '@/lib/billing/log-usage'
+import { settleTextUsage } from '@/lib/billing/log-usage'
 import { resolveDisplayMultiplier } from '@/lib/billing/costs'
 import { usdToDisplayedCredits, WEB_SEARCH_WALLET_TOKENS } from '@/lib/config/pricing'
 import type {
@@ -233,23 +233,27 @@ export class AgentMeter {
       )
     }
 
-    await neonSubscriptionsRepository.finalizeTextUsage({
-      userId: this.options.userId,
-      walletType: this.options.walletType,
-      reservedTokens: pending.reservedTokens,
-      actualTokens: estimate.totalTokens,
-    })
-    await recordTextUsageEvent({
-      subscriptionId: this.subscriptionId,
-      event: {
-        userId: this.options.userId,
-        ...this.options.event,
+    try {
+      await settleTextUsage({
+        subscriptionId: this.subscriptionId,
         walletType: this.options.walletType,
-        usage: estimate,
-        surface: this.options.surface,
-        agentRunId: this.options.runId,
-      },
-    })
+        reservedTokens: pending.reservedTokens,
+        event: {
+          userId: this.options.userId,
+          ...this.options.event,
+          walletType: this.options.walletType,
+          usage: estimate,
+          surface: this.options.surface,
+          agentRunId: this.options.runId,
+        },
+      })
+    } catch (error) {
+      // Neither write landed, so refund the worst-case claim instead of keeping it.
+      await this.refund(pending).catch((refundError) => {
+        console.error('Failed to refund an agent step after a failed settle.', refundError)
+      })
+      throw error
+    }
     await neonAgentRunsRepository.recordStep({
       userId: this.options.userId,
       runId: this.options.runId,
@@ -274,6 +278,10 @@ export class AgentMeter {
     const pending = this.pending
     if (!pending) return
     this.pending = null
+    await this.refund(pending)
+  }
+
+  private async refund(pending: { reservedTokens: number; countedMessage: boolean }): Promise<void> {
     this.steps = Math.max(this.steps - 1, 0)
     await neonSubscriptionsRepository.releaseAgentStep({
       userId: this.options.userId,
