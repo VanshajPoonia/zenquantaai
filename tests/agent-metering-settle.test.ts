@@ -51,6 +51,19 @@ function newMeter() {
   })
 }
 
+type SettleInput = { reservedTokens: number; event: { usage: { totalTokens: number } } }
+
+// What Neon throws when Postgres rejects a statement: the SQLSTATE sits on `code`.
+function rejected(code: string) {
+  return Object.assign(new Error('event insert failed'), { code })
+}
+
+function settleIntoLedger(ledger: { used: number; eventTokens: number }, input: SettleInput) {
+  ledger.used = Math.max(ledger.used + input.event.usage.totalTokens - input.reservedTokens, 0)
+  ledger.eventTokens += input.event.usage.totalTokens
+}
+
+
 describe('agent step settlement', () => {
   const ledger = { used: 0, steps: 0, eventTokens: 0 }
 
@@ -69,7 +82,7 @@ describe('agent step settlement', () => {
   })
 
   it('gives the step back when its charge and event cannot be saved together', async () => {
-    mocks.settleTextUsage.mockRejectedValue(new Error('event insert failed'))
+    mocks.settleTextUsage.mockRejectedValue(rejected('23503'))
 
     const meter = newMeter()
     await meter.reserveStep(1_000)
@@ -81,14 +94,38 @@ describe('agent step settlement', () => {
     expect(meter.stepCount).toBe(0)
   })
 
+  it('reads the SQLSTATE from a wrapped cause too', async () => {
+    mocks.settleTextUsage.mockRejectedValue(new Error('Failed query', { cause: rejected('23503') }))
+
+    const meter = newMeter()
+    await meter.reserveStep(1_000)
+    await expect(meter.finalizeStep(stepUsage)).rejects.toThrow('Failed query')
+
+    expect(ledger.used).toBe(0)
+    expect(mocks.releaseAgentStep).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the charge when the settle reply is lost after a commit', async () => {
+    mocks.settleTextUsage.mockImplementation(async (input: SettleInput) => {
+      settleIntoLedger(ledger, input)
+      throw new TypeError('fetch failed')
+    })
+
+    const meter = newMeter()
+    await meter.reserveStep(1_000)
+    await expect(meter.finalizeStep(stepUsage)).rejects.toThrow('fetch failed')
+    await meter.releasePending()
+
+    expect(ledger.used).toBe(150)
+    expect(ledger.used).toBe(ledger.eventTokens)
+    expect(mocks.releaseAgentStep).not.toHaveBeenCalled()
+  })
+
   it('settles a step against the reserved subscription', async () => {
-    mocks.settleTextUsage.mockImplementation(
-      async (input: { reservedTokens: number; event: { usage: { totalTokens: number } } }) => {
-        ledger.used = Math.max(ledger.used + input.event.usage.totalTokens - input.reservedTokens, 0)
-        ledger.eventTokens += input.event.usage.totalTokens
-        return { id: 'event-1' }
-      }
-    )
+    mocks.settleTextUsage.mockImplementation(async (input: SettleInput) => {
+      settleIntoLedger(ledger, input)
+      return { id: 'event-1' }
+    })
 
     const meter = newMeter()
     await meter.reserveStep(1_000)
