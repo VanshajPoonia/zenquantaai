@@ -1,5 +1,9 @@
 # AI Architecture Decisions
 
+## Prime Agent Output Cap Is 32,000
+
+Decision (2026-12-11, owner): Prime's `maxAgentOutputTokens` in `AGENT_PLAN_LIMITS` went from 64,000 to 32,000, the same as Ultra. At 64,000 OpenRouter refused every Opus request while the account held about $8 ("maximum cost exceeds your available credits"). A 32,000 cap goes through. Every other Gate B number is unchanged.
+
 ## Retired OpenRouter Models Replaced
 
 Decision (2026-12-11, found in eval round 2): four configured models had no provider left on OpenRouter, so those requests failed with a 404. Each got the nearest live model from the same provider:

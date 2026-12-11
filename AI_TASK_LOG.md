@@ -6,6 +6,12 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-11 - Prime agent output cap lowered to 32,000 (Claude Code, owner-approved)
+
+**What changed**: `AGENT_PLAN_LIMITS.prime.maxAgentOutputTokens` is 32,000 instead of 64,000, so Opus requests fit what OpenRouter allows at the current balance. Web chat, zq through `/api/v1/chat/completions` and `/pricing` all read this value.
+
+**Verified**: vitest, typecheck and eslint passed. A direct OpenRouter call to `anthropic/claude-opus-4.6` succeeds at 32,000 and fails at 64,000. No local build, as free disk was under 3.5 GB. Vercel's build is the build check.
+
 ## 2026-12-11 - Eval round 2, retired models and the prompt-injection check (Claude Code, user-requested)
 
 **Goal**: run eval round 2 and the manual prompt-injection check from the launch task list.

@@ -96,7 +96,7 @@ Run against a local production build with `AGENT_LOOP=on` and `ZQ_MODEL_API=on`,
 | Prime | 8/12 | not run | | |
 
 - The first Pro run failed 6 of 12. `google/gemini-2.5-pro` and `google/gemini-2.5-flash` are gone from OpenRouter, and `openai/gpt-5-image` too. They were replaced (see `AI_DECISIONS.md`) and the results above are after the swap.
-- Prime's 4 failures are every Opus request. Prime's agent output cap is 64,000 tokens, and OpenRouter refuses an Opus request that large while the account holds about $8 ("maximum cost exceeds your available credits"). The same request with a 32,000 cap goes through. Prime coding wasn't run while Opus requests fail this way. It needs more account balance, or a lower Prime cap, before Prime can be sold.
+- Prime's 4 failures are every Opus request. Prime's agent output cap is 64,000 tokens, and OpenRouter refuses an Opus request that large while the account holds about $8 ("maximum cost exceeds your available credits"). The same request with a 32,000 cap goes through. Prime coding wasn't run while Opus requests fail this way. The owner lowered Prime's cap to 32,000 the same day (see `AI_DECISIONS.md`). It needs more account balance, or a lower Prime cap, before Prime can be sold.
 - The grammar check now accepts a bolded word. The Free reply was "We **are** going home now."
 - Round 2 spent $1.49 of OpenRouter credit, including two image tests.
 
