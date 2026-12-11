@@ -294,7 +294,7 @@ type TierModelMap = Record<SubscriptionTier, Record<AssistantFamily, string>>
 const MODELS_BY_TIER: TierModelMap = {
   free: {
     nova: 'openai/gpt-4.1-mini',
-    velora: 'google/gemini-2.5-flash',
+    velora: 'google/gemini-3.5-flash-lite',
     axiom: 'deepseek/deepseek-chat-v3.1',
     forge: 'qwen/qwen3-coder',
     pulse: 'x-ai/grok-4.20',
@@ -302,7 +302,7 @@ const MODELS_BY_TIER: TierModelMap = {
   },
   basic: {
     nova: 'openai/gpt-4.1-mini',
-    velora: 'google/gemini-2.5-flash',
+    velora: 'google/gemini-3.5-flash-lite',
     axiom: 'deepseek/deepseek-chat-v3.1',
     forge: 'qwen/qwen3-coder',
     pulse: 'x-ai/grok-4.20',
@@ -310,8 +310,8 @@ const MODELS_BY_TIER: TierModelMap = {
   },
   pro: {
     nova: 'openai/gpt-5',
-    velora: 'google/gemini-2.5-pro',
-    axiom: 'google/gemini-2.5-pro',
+    velora: 'google/gemini-3.1-pro-preview',
+    axiom: 'google/gemini-3.1-pro-preview',
     forge: 'openai/gpt-5.3-codex',
     pulse: 'x-ai/grok-4.20',
     prism: 'google/gemini-2.5-flash-image',
@@ -322,7 +322,7 @@ const MODELS_BY_TIER: TierModelMap = {
     axiom: 'google/gemini-3.1-pro-preview',
     forge: 'anthropic/claude-sonnet-4.6',
     pulse: 'x-ai/grok-4.20',
-    prism: 'openai/gpt-5-image',
+    prism: 'google/gemini-3-pro-image',
   },
   prime: {
     nova: 'openai/gpt-5.4',
@@ -330,7 +330,7 @@ const MODELS_BY_TIER: TierModelMap = {
     axiom: 'google/gemini-3.1-pro-preview',
     forge: 'anthropic/claude-opus-4.6',
     pulse: 'x-ai/grok-4.20',
-    prism: 'openai/gpt-5-image',
+    prism: 'google/gemini-3-pro-image',
   },
 }
 

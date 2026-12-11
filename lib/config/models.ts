@@ -102,9 +102,9 @@ export const MODEL_OVERRIDE_CONFIGS: Record<
     id: 'gemini',
     label: 'Swift',
     description: 'Fast balanced routing profile',
-    model: 'google/gemini-2.5-flash',
-    inputCostPerMillion: 0.15,
-    outputCostPerMillion: 0.6,
+    model: 'google/gemini-3.5-flash-lite',
+    inputCostPerMillion: 0.3,
+    outputCostPerMillion: 2.5,
   },
   claude: {
     id: 'claude',

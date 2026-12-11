@@ -3,8 +3,8 @@ import { MODEL_PRICING_CONFIG } from './pricing'
 
 const geminiImagePricing =
   MODEL_PRICING_CONFIG.imageModels['google/gemini-2.5-flash-image']
-const openAiImagePricing =
-  MODEL_PRICING_CONFIG.imageModels['openai/gpt-5-image']
+const premiumImagePricing =
+  MODEL_PRICING_CONFIG.imageModels['google/gemini-3-pro-image']
 
 export const IMAGE_MODEL_CONFIGS: Record<SubscriptionTier, ImageModelConfig> = {
   free: {
@@ -35,16 +35,16 @@ export const IMAGE_MODEL_CONFIGS: Record<SubscriptionTier, ImageModelConfig> = {
     family: 'prism',
     tier: 'ultra',
     displayName: 'Prism Ultra',
-    model: 'openai/gpt-5-image',
-    rawCostPerImageUsd: openAiImagePricing.rawCostPerImageUsd,
-    defaultImageCreditsPerImage: openAiImagePricing.defaultImageCreditsPerImage,
+    model: 'google/gemini-3-pro-image',
+    rawCostPerImageUsd: premiumImagePricing.rawCostPerImageUsd,
+    defaultImageCreditsPerImage: premiumImagePricing.defaultImageCreditsPerImage,
   },
   prime: {
     family: 'prism',
     tier: 'prime',
     displayName: 'Prism Prime',
-    model: 'openai/gpt-5-image',
-    rawCostPerImageUsd: openAiImagePricing.rawCostPerImageUsd,
-    defaultImageCreditsPerImage: openAiImagePricing.defaultImageCreditsPerImage,
+    model: 'google/gemini-3-pro-image',
+    rawCostPerImageUsd: premiumImagePricing.rawCostPerImageUsd,
+    defaultImageCreditsPerImage: premiumImagePricing.defaultImageCreditsPerImage,
   },
 }

@@ -192,9 +192,9 @@ export const MODEL_PRICING_CONFIG: PricingConfig = {
       inputCostPerMillion: 0.4,
       outputCostPerMillion: 1.6,
     },
-    'google/gemini-2.5-flash': {
-      inputCostPerMillion: 0.15,
-      outputCostPerMillion: 0.6,
+    'google/gemini-3.5-flash-lite': {
+      inputCostPerMillion: 0.3,
+      outputCostPerMillion: 2.5,
     },
     'deepseek/deepseek-chat-v3.1': {
       inputCostPerMillion: 0.3,
@@ -204,17 +204,9 @@ export const MODEL_PRICING_CONFIG: PricingConfig = {
       inputCostPerMillion: 0.45,
       outputCostPerMillion: 1.2,
     },
-    'x-ai/grok-4.1-fast': {
-      inputCostPerMillion: 0.7,
-      outputCostPerMillion: 2.4,
-    },
     'openai/gpt-5': {
       inputCostPerMillion: 1.25,
       outputCostPerMillion: 10,
-    },
-    'google/gemini-2.5-pro': {
-      inputCostPerMillion: 1.25,
-      outputCostPerMillion: 5,
     },
     'openai/gpt-5.3-codex': {
       inputCostPerMillion: 1.5,
@@ -250,12 +242,8 @@ export const MODEL_PRICING_CONFIG: PricingConfig = {
       rawCostPerImageUsd: 0.035,
       defaultImageCreditsPerImage: 10,
     },
-    'google/gemini-2.5-flash-image-preview': {
-      rawCostPerImageUsd: 0.035,
-      defaultImageCreditsPerImage: 10,
-    },
-    'openai/gpt-5-image': {
-      rawCostPerImageUsd: 0.11,
+    'google/gemini-3-pro-image': {
+      rawCostPerImageUsd: 0.14,
       defaultImageCreditsPerImage: 20,
     },
   },

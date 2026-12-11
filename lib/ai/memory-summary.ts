@@ -13,7 +13,7 @@ import { createOpenRouterTextResponse, hasOpenRouterConfig } from './openrouter'
 // Cheap, fast model for the async summary job — already in the catalog
 // (lib/config/models.ts). Runs off the critical path, so latency here does not
 // affect the user-visible response. See AI_CONTEXT_ENGINE.md §4.1.
-const SUMMARY_MODEL = 'google/gemini-2.5-flash'
+const SUMMARY_MODEL = 'google/gemini-3.5-flash-lite'
 const SUMMARY_MAX_TOKENS = 600
 const SUMMARY_TEMPERATURE = 0.1
 

@@ -80,7 +80,7 @@ function openRouterApiKey(): string | null {
   return key || null
 }
 
-const OPENROUTER_SEARCH_MODEL = 'google/gemini-2.5-flash'
+const OPENROUTER_SEARCH_MODEL = 'google/gemini-3.5-flash-lite'
 
 type OpenRouterWebAnnotation = {
   type?: string

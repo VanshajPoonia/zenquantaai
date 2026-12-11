@@ -45,7 +45,7 @@ describe('billing and pricing pure helpers', () => {
     const estimate = calculateTextUsageEstimate({
       tier: 'free',
       walletType: 'core_tokens',
-      model: 'google/gemini-2.5-flash',
+      model: 'google/gemini-3.5-flash-lite',
       promptText: 'abcd',
       completionText: 'abcdefgh',
     })

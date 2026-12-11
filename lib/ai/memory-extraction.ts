@@ -11,7 +11,7 @@ import { Conversation, MemoryCandidate, MemoryItemKind, Message, SessionSettings
 import { isContextDebugEnabled, isMemoryExtractionEnabled } from '@/lib/context/flags'
 import { createOpenRouterTextResponse, hasOpenRouterConfig } from './openrouter'
 
-const EXTRACTION_MODEL = 'google/gemini-2.5-flash'
+const EXTRACTION_MODEL = 'google/gemini-3.5-flash-lite'
 const EXTRACTION_MAX_TOKENS = 700
 const EXTRACTION_TEMPERATURE = 0.1
 
