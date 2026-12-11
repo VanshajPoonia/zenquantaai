@@ -1,5 +1,9 @@
 # AI Architecture Decisions
 
+## A Text Charge And Its Usage Event Are One Transaction
+
+Decision (2026-12-12): settling a text reservation is one `db.batch` with the wallet UPDATE and the `zen_usage_events` INSERT, built by `buildTextSettlementQueries` in `lib/db/repositories/subscriptions.ts`. If the batch fails, nothing was written and the reservation is refunded. Chat, the agent meter and `TextUsageReservation` all settle this way.
+
 ## Prime Agent Output Cap Is 32,000
 
 Decision (2026-12-11, owner): Prime's `maxAgentOutputTokens` in `AGENT_PLAN_LIMITS` went from 64,000 to 32,000, the same as Ultra. At 64,000 OpenRouter refused every Opus request while the account held about $8 ("maximum cost exceeds your available credits"). A 32,000 cap goes through. Every other Gate B number is unchanged.

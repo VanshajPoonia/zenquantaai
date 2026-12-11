@@ -6,6 +6,26 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-12 - Save a text charge and its usage event together (Claude Code, user-requested)
+
+**Goal**: a text settle ran the wallet UPDATE and the `zen_usage_events` INSERT as two separate requests. If the INSERT failed (a conversation deleted mid-reply, a gone agent run, a network error or a killed function), the user kept the charge with no event to explain it. The chat route also turned a saved reply into an error. The agent meter was worse, as a failed UPDATE kept the full worst-case step claim.
+
+**What changed** (branch `fix/usage-event-with-charge`):
+- `buildTextSettlementQueries` in `lib/db/repositories/subscriptions.ts` builds the charge and the event. `settleTextUsage` sends both in one `db.batch`, which Neon runs as one transaction. The charge now matches on subscription id and user id.
+- `TextUsageReservation.settle`, both settle paths in `app/api/chat/route.ts` and `AgentMeter.finalizeStep` use it. A failed settle leaves the reservation open, so each caller's release path refunds it. The meter refunds the step itself and rethrows.
+- `finalizeTextUsage`, `recordTextUsageEvent` and `NeonUsageEventsRepository.create` are gone. The event column mapping is shared as `toUsageEventValues`.
+- No migration. The reserve and release SQL and the `greatest` clamps are unchanged.
+
+**Verified**:
+- Tests first. Two new tests in `tests/text-usage-reservation.test.ts` failed before the fix (`expected 50 to be +0`, `releaseTextUsage` called 0 times). The new `tests/agent-metering-settle.test.ts` failed with `expected 150 to be +0`. All pass now, with `tests/text-settlement-sql.test.ts`.
+- On a throwaway local Postgres 17 with all 23 migrations, the exact SQL the builder makes gave: a failed batch rolls back to `900|0` (charge, events), the old two-step order leaves `50|0`, and a good batch commits `50|1`. The cluster was deleted.
+- typecheck passed, eslint had 0 errors (1 old warning), vitest 44 files and 205 tests passed. No local build, as free disk was under 5 GB. Vercel's build is the build check.
+
+**Risky or open**:
+- If a batch commits but the HTTP reply is lost, the caller releases a settled charge and under-charges by the reserved amount. The old code had the same gap.
+- A failed settle now gives the user a free reply instead of an orphan charge.
+- Images are a follow-up. `logImageUsage` has no callers and can be deleted. `app/api/images/generate/route.ts` sets `imageUsageReservation = null` before the event insert, so a failed insert keeps the credits with no event.
+
 ## 2026-12-11 - Prime agent output cap lowered to 32,000 (Claude Code, owner-approved)
 
 **What changed**: `AGENT_PLAN_LIMITS.prime.maxAgentOutputTokens` is 32,000 instead of 64,000, so Opus requests fit what OpenRouter allows at the current balance. Web chat, zq through `/api/v1/chat/completions` and `/pricing` all read this value.
