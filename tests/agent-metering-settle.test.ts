@@ -63,7 +63,6 @@ function settleIntoLedger(ledger: { used: number; eventTokens: number }, input: 
   ledger.eventTokens += input.event.usage.totalTokens
 }
 
-
 describe('agent step settlement', () => {
   const ledger = { used: 0, steps: 0, eventTokens: 0 }
 
@@ -100,6 +99,31 @@ describe('agent step settlement', () => {
     const meter = newMeter()
     await meter.reserveStep(1_000)
     await expect(meter.finalizeStep(stepUsage)).rejects.toThrow('Failed query')
+
+    expect(ledger.used).toBe(0)
+    expect(mocks.releaseAgentStep).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the charge for a Node error code that is not a SQLSTATE', async () => {
+    mocks.settleTextUsage.mockImplementation(async (input: SettleInput) => {
+      settleIntoLedger(ledger, input)
+      throw Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })
+    })
+
+    const meter = newMeter()
+    await meter.reserveStep(1_000)
+    await expect(meter.finalizeStep(stepUsage)).rejects.toThrow('write EPIPE')
+
+    expect(ledger.used).toBe(150)
+    expect(mocks.releaseAgentStep).not.toHaveBeenCalled()
+  })
+
+  it('refunds on a SQLSTATE whose class holds a letter, like 0A000', async () => {
+    mocks.settleTextUsage.mockRejectedValue(rejected('0A000'))
+
+    const meter = newMeter()
+    await meter.reserveStep(1_000)
+    await expect(meter.finalizeStep(stepUsage)).rejects.toThrow('event insert failed')
 
     expect(ledger.used).toBe(0)
     expect(mocks.releaseAgentStep).toHaveBeenCalledTimes(1)

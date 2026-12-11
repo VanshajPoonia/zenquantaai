@@ -20,10 +20,10 @@ Current direction: plan upgrades remain manual/admin-driven, payment automation 
 **Verified**:
 - Tests first. Two new tests in `tests/text-usage-reservation.test.ts` failed before the fix (`expected 50 to be +0`, `releaseTextUsage` called 0 times). The new `tests/agent-metering-settle.test.ts` failed with `expected 150 to be +0`. After review, a lost-reply test (`fetch failed`, no SQLSTATE) failed with `expected +0 to be 150` and a test that the event names the reservation's user failed too. All pass now, with `tests/text-settlement-sql.test.ts`.
 - On a throwaway local Postgres 17 with all 23 migrations, the exact SQL the builder makes gave: a failed batch rolls back to `900|0` (charge, events), the old two-step order leaves `50|0`, and a good batch commits `50|1`. The cluster was deleted.
-- typecheck passed, eslint had 0 errors (1 old warning), vitest 45 files and 210 tests passed. No local build, as free disk was under 5 GB. Vercel's build is the build check.
+- typecheck passed, eslint had 0 errors (1 old warning), vitest 45 files and 212 tests passed. No local build, as free disk was under 5 GB. Vercel's build is the build check.
 
 **Risky or open**:
-- If a batch commits but the HTTP reply is lost, the text paths release a settled charge and under-charge by the reserved amount. They already had this lost-reply gap. The agent meter now keeps the charge on errors without a SQLSTATE.
+- If a batch commits but the HTTP reply is lost, the text paths release a settled charge and under-charge by the reserved amount. They already had this lost-reply gap. On an error without a SQLSTATE the agent meter keeps what is on the counter. If the batch never committed, that is the full worst-case reservation with no usage event, as on main.
 - A failed settle now gives the user a free reply instead of an orphan charge.
 - Images are a follow-up. `logImageUsage` has no callers and can be deleted. `app/api/images/generate/route.ts` sets `imageUsageReservation = null` before the event insert, so a failed insert keeps the credits with no event.
 

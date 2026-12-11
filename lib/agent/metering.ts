@@ -132,12 +132,15 @@ export function addUsageEstimates(a: UsageEstimate, b: UsageEstimate): UsageEsti
   }
 }
 
+// SQLSTATE classes start with a digit, or are F0, HV, P0 or XX, so Node codes like EPIPE never match.
+const SQLSTATE = /^(?:[0-9][0-9A-Z]|F0|HV|P0|XX)[0-9A-Z]{3}$/
+
 /** True when a failed settle wrote nothing: it never started, or Postgres rejected it (a SQLSTATE). */
 function settleRolledBack(error: unknown): boolean {
   if (error instanceof SettleNotStartedError) return true
   for (const candidate of [error, (error as { cause?: unknown } | null)?.cause]) {
     const code = (candidate as { code?: unknown } | null)?.code
-    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) return true
+    if (typeof code === 'string' && SQLSTATE.test(code)) return true
   }
   return false
 }
