@@ -173,7 +173,7 @@ export const AGENT_PLAN_LIMITS: Record<SubscriptionTier, AgentPlanLimits> = {
     agentStepsPerDay: 5_000,
     maxStepsPerRun: 60,
     maxAgentInputTokens: 400_000,
-    maxAgentOutputTokens: 64_000,
+    maxAgentOutputTokens: 32_000,
     cliAccess: true,
   },
 }
