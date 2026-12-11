@@ -420,7 +420,7 @@ Route protection:
 Admin role:
 
 - Primary admin role source is `zen_profiles.role`.
-- `lib/db/repositories/profiles.ts` contains a hardcoded admin fallback for `kayla.viehland` and `kayla.viehland@login.zenquanta.local`. This is a known risk/open question if admin role management should become database-only.
+- Admin is a database role only since 2026-12-11. The old hardcoded login fallback in `lib/db/repositories/profiles.ts` was removed.
 
 Known auth risks/areas to verify:
 
@@ -593,7 +593,6 @@ Important current risks found in the repo:
 - Production build passes but prints Node `[DEP0205]` `module.register()` deprecation warnings.
 - Conversation persistence in `neonConversationRepository.save` deletes and reinserts all messages for a conversation, which may be risky for large histories or concurrent writes.
 - Local file storage is development-oriented. Production should validate S3-compatible/R2 storage.
-- Admin role has a hardcoded fallback identity in `lib/db/repositories/profiles.ts`; decide whether admin role management should be database-only.
 - Uploaded-file knowledge v1 skips unsupported/binary/PDF/OCR-heavy files. Advanced PDF/OCR is not implemented.
 - Missing `TAVILY_API_KEY` means Pulse/webSearch continues without live source context.
 - Missing embeddings key means uploaded-file indexing/retrieval is skipped without blocking uploads.

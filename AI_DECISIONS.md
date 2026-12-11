@@ -1,5 +1,9 @@
 # AI Architecture Decisions
 
+## Admin Is A Database Role Only
+
+Decision (2026-12-11, owner): admin comes only from `zen_profiles.role` (kept in step with `zen_users.role`). The hardcoded login fallback in `lib/db/repositories/profiles.ts` is gone. Production was checked first and that account already holds `admin` in both tables.
+
 ## A Password Change Needs The Current Password
 
 Decision (2026-11-18, owner): `/api/auth/password/update` needs `currentPassword` and checks it against the stored scrypt hash before saving the new one (`updateLocalPassword` in `lib/auth/session.ts`). A wrong guess counts toward the same login ID and IP lockout as sign-in. The form on `/auth/reset-password` has the new field. Admin resets are unchanged.

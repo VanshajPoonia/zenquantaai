@@ -6,6 +6,19 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-11 - Admin role comes only from the database (Claude Code, user-requested)
+
+**Goal**: close the launch task to check the owner's admin account in production and then make admin a database role only.
+
+**What changed**:
+- Checked production Neon read-only first. The owner's account has `admin` in both `zen_users.role` and `zen_profiles.role`, so removing the fallback keeps that admin.
+- `lib/db/repositories/profiles.ts` no longer forces `admin` for one hardcoded login ID and its local email. The role is whatever `zen_profiles.role` holds. `ensureFromAuthUser` keeps the stored role and no longer promotes anyone on sign-in.
+- `tests/admin-role-database-only.test.ts` covers it. It failed before the change.
+
+**Verified**: the full vitest suite, typecheck and eslint on the changed files passed.
+
+**Next**: grant or remove admin from `/admin/users/[id]` or with `updateRole`. A new admin needs a row change, not a code change.
+
 ## 2026-12-11 - robots.txt, sitemap and canonical tags for Search Console (Claude Code, user-requested)
 
 **Goal**: the owner added `zqai.vanshajpoonia.com` to Google Search Console and asked to fix what it showed. Google had never seen the site ("URL is unknown to Google"). There was no robots.txt, no sitemap and no canonical. The same app serves 200 on `zqai.vercel.app`, `www.zqai`, `zenquantaai` and `www.zenquantaai`, so Google could split it across hosts.
@@ -2023,4 +2036,3 @@ Shared memory files were created to give Codex, Claude Code, and future agents a
 ## Open Questions
 
 - Should local storage remain the default development adapter, or should all deployed environments require R2/S3?
-- Should admin role management become database-only with no hardcoded fallback?
