@@ -12,7 +12,7 @@ Current direction: plan upgrades remain manual/admin-driven, payment automation 
 
 **What changed** (branch `fix/usage-event-with-charge`):
 - `buildTextSettlementQueries` in `lib/db/repositories/subscriptions.ts` builds the charge and the event. `settleTextUsage` sends both in one `db.batch`, which Neon runs as one transaction. The charge now matches on subscription id and user id.
-- `TextUsageReservation.settle`, both settle paths in `app/api/chat/route.ts` and `AgentMeter.finalizeStep` use it. A failed settle leaves the reservation open, so each caller's release path refunds it. The meter refunds the step only when the error carries a Postgres SQLSTATE. On any other error the settle may have committed, so it keeps the charge, logs it and rethrows.
+- `TextUsageReservation.settle`, both settle paths in `app/api/chat/route.ts` and `AgentMeter.finalizeStep` use it. A failed settle leaves the reservation open, so each caller's release path refunds it. The meter refunds the step only when nothing landed: Postgres rejected the batch (the error carries a SQLSTATE), or the settle failed before the batch was sent (`SettleNotStartedError`, for example in `ensureUserReference`). On any other error the settle may have committed, so it keeps the charge, logs it and rethrows.
 - `TextUsageReservation.settle` writes the event under the reservation's own user.
 - `finalizeTextUsage`, `recordTextUsageEvent` and `NeonUsageEventsRepository.create` are gone. The event column mapping is shared as `toUsageEventValues`.
 - No migration. The reserve and release SQL and the `greatest` clamps are unchanged.
@@ -20,7 +20,7 @@ Current direction: plan upgrades remain manual/admin-driven, payment automation 
 **Verified**:
 - Tests first. Two new tests in `tests/text-usage-reservation.test.ts` failed before the fix (`expected 50 to be +0`, `releaseTextUsage` called 0 times). The new `tests/agent-metering-settle.test.ts` failed with `expected 150 to be +0`. After review, a lost-reply test (`fetch failed`, no SQLSTATE) failed with `expected +0 to be 150` and a test that the event names the reservation's user failed too. All pass now, with `tests/text-settlement-sql.test.ts`.
 - On a throwaway local Postgres 17 with all 23 migrations, the exact SQL the builder makes gave: a failed batch rolls back to `900|0` (charge, events), the old two-step order leaves `50|0`, and a good batch commits `50|1`. The cluster was deleted.
-- typecheck passed, eslint had 0 errors (1 old warning), vitest 44 files and 208 tests passed. No local build, as free disk was under 5 GB. Vercel's build is the build check.
+- typecheck passed, eslint had 0 errors (1 old warning), vitest 45 files and 210 tests passed. No local build, as free disk was under 5 GB. Vercel's build is the build check.
 
 **Risky or open**:
 - If a batch commits but the HTTP reply is lost, the text paths release a settled charge and under-charge by the reserved amount. They already had this lost-reply gap. The agent meter now keeps the charge on errors without a SQLSTATE.

@@ -275,6 +275,14 @@ class NeonUsageLimitOverridesRepository {
   }
 }
 
+/** A settle that failed before its batch was sent, so nothing was written. The original error is `cause`. */
+export class SettleNotStartedError extends Error {
+  constructor(cause: unknown) {
+    super('The usage settle failed before it was sent.', { cause })
+    this.name = 'SettleNotStartedError'
+  }
+}
+
 type TextSettlementInput = {
   subscriptionId: string
   walletType: 'core_tokens' | 'tier_tokens'
@@ -587,9 +595,16 @@ class NeonSubscriptionsRepository {
    * Postgres rolls both back when it rejects one. A lost reply after a commit is the known gap.
    */
   async settleTextUsage(input: TextSettlementInput): Promise<UsageEvent> {
-    await neonUsersRepository.ensureUserReference(input.event.userId)
-    const db = getDatabaseClient()
-    const [, inserted] = await db.batch(buildTextSettlementQueries(db, input))
+    let db: ReturnType<typeof getDatabaseClient>
+    let queries: ReturnType<typeof buildTextSettlementQueries>
+    try {
+      await neonUsersRepository.ensureUserReference(input.event.userId)
+      db = getDatabaseClient()
+      queries = buildTextSettlementQueries(db, input)
+    } catch (error) {
+      throw new SettleNotStartedError(error)
+    }
+    const [, inserted] = await db.batch(queries)
     return rowToUsageEvent(inserted[0])
   }
 

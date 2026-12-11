@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { neonAgentRunsRepository, neonSubscriptionsRepository } from '@/lib/db/repositories'
+import { SettleNotStartedError } from '@/lib/db/repositories/subscriptions'
 import { settleTextUsage } from '@/lib/billing/log-usage'
 import { resolveDisplayMultiplier } from '@/lib/billing/costs'
 import { usdToDisplayedCredits, WEB_SEARCH_WALLET_TOKENS } from '@/lib/config/pricing'
@@ -131,8 +132,9 @@ export function addUsageEstimates(a: UsageEstimate, b: UsageEstimate): UsageEsti
   }
 }
 
-/** True when the error carries a Postgres SQLSTATE, on itself or its cause. */
-function isPostgresRejection(error: unknown): boolean {
+/** True when a failed settle wrote nothing: it never started, or Postgres rejected it (a SQLSTATE). */
+function settleRolledBack(error: unknown): boolean {
+  if (error instanceof SettleNotStartedError) return true
   for (const candidate of [error, (error as { cause?: unknown } | null)?.cause]) {
     const code = (candidate as { code?: unknown } | null)?.code
     if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) return true
@@ -257,13 +259,13 @@ export class AgentMeter {
         },
       })
     } catch (error) {
-      // Rolled back when Postgres rejects it. Any other error may follow a commit, so keep the charge.
-      if (isPostgresRejection(error)) {
+      // Refund only when nothing landed. Any other error may follow a commit, so keep the charge.
+      if (settleRolledBack(error)) {
         await this.refund(pending).catch((refundError) => {
           console.error('Failed to refund an agent step after a failed settle.', refundError)
         })
       } else {
-        console.error('Agent step settle failed with no SQLSTATE, so the charge is kept.', error)
+        console.error('Agent step settle may have committed, so the charge is kept.', error)
       }
       throw error
     }
