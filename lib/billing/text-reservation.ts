@@ -2,7 +2,7 @@ import 'server-only'
 
 import { neonSubscriptionsRepository } from '@/lib/db/repositories'
 import type { UsageEstimate, UsageEvent } from '@/types'
-import { recordTextUsageEvent } from './log-usage'
+import { settleTextUsage } from './log-usage'
 
 type TokenWallet = 'core_tokens' | 'tier_tokens'
 
@@ -29,6 +29,7 @@ export class TextUsageReservation {
 
   private constructor(
     private readonly userId: string,
+    private readonly subscriptionId: string,
     private readonly walletType: TokenWallet,
     private readonly reservedTokens: number
   ) {}
@@ -53,20 +54,20 @@ export class TextUsageReservation {
       effectiveDailyMessageLimit: input.effective.dailyMessageLimit,
     })
     if (!reserved) throw new Error(TEXT_USAGE_LIMIT_MESSAGE)
-    return new TextUsageReservation(input.userId, walletType, reservedTokens)
+    return new TextUsageReservation(input.userId, reserved.id, walletType, reservedTokens)
   }
 
-  /** Moves the claim to the real usage and records the usage event. */
+  /** Moves the claim to the real usage and saves the usage event in one write. Stays open if that fails. */
   async settle(event: TextUsageEventInput): Promise<UsageEvent> {
     if (!this.open) throw new Error('This usage reservation was already closed.')
-    const subscription = await neonSubscriptionsRepository.finalizeTextUsage({
-      userId: this.userId,
+    const saved = await settleTextUsage({
+      subscriptionId: this.subscriptionId,
       walletType: this.walletType,
       reservedTokens: this.reservedTokens,
-      actualTokens: event.usage.totalTokens,
+      event,
     })
     this.open = false
-    return recordTextUsageEvent({ subscriptionId: subscription.id, event })
+    return saved
   }
 
   /** Gives the claim back. Does nothing once settled. */

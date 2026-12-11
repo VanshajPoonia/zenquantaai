@@ -3,9 +3,8 @@ import { NextRequest } from 'next/server'
 
 const mocks = vi.hoisted(() => ({
   reserveTextUsage: vi.fn(),
-  finalizeTextUsage: vi.fn(),
   releaseTextUsage: vi.fn(),
-  recordTextUsageEvent: vi.fn(),
+  settleTextUsage: vi.fn(),
   generate: vi.fn(),
 }))
 
@@ -28,12 +27,11 @@ vi.mock('@/lib/db/repositories', () => ({
   neonSubscriptionsRepository: {
     ensureForUser: vi.fn(async () => ({ tier: 'free' })),
     reserveTextUsage: mocks.reserveTextUsage,
-    finalizeTextUsage: mocks.finalizeTextUsage,
     releaseTextUsage: mocks.releaseTextUsage,
   },
   neonUsageLimitOverridesRepository: { getByUserId: vi.fn(async () => null) },
 }))
-vi.mock('@/lib/billing/log-usage', () => ({ recordTextUsageEvent: mocks.recordTextUsageEvent }))
+vi.mock('@/lib/billing/log-usage', () => ({ settleTextUsage: mocks.settleTextUsage }))
 vi.mock('@/lib/auth/session', () => ({
   appendAuthCookies: vi.fn(),
   requireAuthenticatedUser: vi.fn(async () => ({ user: { id: 'user-a' }, session: { refreshed: false } })),
@@ -88,7 +86,7 @@ describe('text usage reservation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.reserveTextUsage.mockResolvedValue({ id: 'sub-1' })
-    mocks.finalizeTextUsage.mockResolvedValue({ id: 'sub-1' })
+    mocks.settleTextUsage.mockResolvedValue({ id: 'event-1' })
   })
 
   it('claims the estimate up front and settles to the real usage', async () => {
@@ -106,10 +104,9 @@ describe('text usage reservation', () => {
     await reservation.settle({ userId: 'user-a', assistantFamily: 'nova', mode: 'general', model: 'm', walletType: 'core_tokens', usage })
     await reservation.release()
 
-    expect(mocks.finalizeTextUsage).toHaveBeenCalledWith(
-      expect.objectContaining({ reservedTokens: 900, actualTokens: 50 })
+    expect(mocks.settleTextUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ subscriptionId: 'sub-1', reservedTokens: 900, event: expect.objectContaining({ usage }) })
     )
-    expect(mocks.recordTextUsageEvent).toHaveBeenCalledWith(expect.objectContaining({ subscriptionId: 'sub-1' }))
     expect(mocks.releaseTextUsage).not.toHaveBeenCalled()
   })
 
@@ -131,7 +128,7 @@ describe('text usage reservation', () => {
     expect(response?.status).toBeGreaterThanOrEqual(400)
     expect(mocks.reserveTextUsage).toHaveBeenCalledTimes(1)
     expect(mocks.releaseTextUsage).toHaveBeenCalledTimes(1)
-    expect(mocks.finalizeTextUsage).not.toHaveBeenCalled()
+    expect(mocks.settleTextUsage).not.toHaveBeenCalled()
   })
 
   it('settles a finished custom assistant test', async () => {
@@ -142,9 +139,47 @@ describe('text usage reservation', () => {
     const response = await testAssistant(testRequest())
 
     expect(response?.status).toBe(200)
-    expect(mocks.finalizeTextUsage).toHaveBeenCalledWith(
-      expect.objectContaining({ reservedTokens: expect.any(Number), actualTokens: 50 })
+    expect(mocks.settleTextUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ reservedTokens: expect.any(Number), event: expect.objectContaining({ usage }) })
     )
     expect(mocks.releaseTextUsage).not.toHaveBeenCalled()
+  })
+
+  it('leaves no charge without a usage event when the settle fails', async () => {
+    const ledger = { used: 0, eventTokens: 0 }
+    mocks.reserveTextUsage.mockImplementation(async (input: { estimatedTokens: number }) => {
+      ledger.used += input.estimatedTokens
+      return { id: 'sub-1' }
+    })
+    mocks.settleTextUsage.mockRejectedValue(new Error('event insert failed'))
+    mocks.releaseTextUsage.mockImplementation(async (input: { reservedTokens: number }) => {
+      ledger.used = Math.max(ledger.used - input.reservedTokens, 0)
+    })
+
+    const reservation = await TextUsageReservation.reserve({
+      userId: 'user-a',
+      walletType: 'core_tokens',
+      estimatedPromptTokens: 100,
+      maxOutputTokens: 800,
+      effective,
+    })
+    await expect(
+      reservation.settle({ userId: 'user-a', assistantFamily: 'nova', mode: 'general', model: 'm', walletType: 'core_tokens', usage })
+    ).rejects.toThrow('event insert failed')
+    await reservation.release()
+
+    expect(ledger.used).toBe(ledger.eventTokens)
+  })
+
+  it('gives the claim back when the usage event cannot be saved', async () => {
+    mocks.generate.mockImplementation(async function* () {
+      yield 'Hi.'
+    })
+    mocks.settleTextUsage.mockRejectedValue(new Error('event insert failed'))
+
+    const response = await testAssistant(testRequest())
+
+    expect(response?.status).toBeGreaterThanOrEqual(400)
+    expect(mocks.releaseTextUsage).toHaveBeenCalledTimes(1)
   })
 })

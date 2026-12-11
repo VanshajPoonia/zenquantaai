@@ -69,6 +69,53 @@ export async function recordTextUsageEvent(input: {
 }
 
 /**
+ * Moves a text reservation to the real usage and saves its usage event in one transaction.
+ * If it throws, nothing was written and the reservation can still be released.
+ */
+export async function settleTextUsage(input: {
+  subscriptionId: string
+  walletType: 'core_tokens' | 'tier_tokens'
+  reservedTokens: number
+  event: {
+    userId: string
+    conversationId?: string | null
+    messageId?: string | null
+    assistantFamily: UsageEvent['assistantFamily']
+    mode: UsageEvent['mode']
+    model: string
+    walletType: UsageEvent['walletType']
+    usage: UsageEstimate
+    surface?: UsageEvent['surface']
+    agentRunId?: string | null
+  }
+}): Promise<UsageEvent> {
+  return await neonSubscriptionsRepository.settleTextUsage({
+    subscriptionId: input.subscriptionId,
+    walletType: input.walletType,
+    reservedTokens: input.reservedTokens,
+    event: {
+      userId: input.event.userId,
+      conversationId: input.event.conversationId,
+      messageId: input.event.messageId,
+      assistantFamily: input.event.assistantFamily,
+      mode: input.event.mode,
+      model: input.event.model,
+      walletType: input.event.walletType,
+      promptTokens: input.event.usage.promptTokens,
+      completionTokens: input.event.usage.completionTokens,
+      totalTokens: input.event.usage.totalTokens,
+      rawCostUsd: input.event.usage.rawCostUsd,
+      displayedCostUsd: input.event.usage.displayedCostUsd,
+      displayMultiplier: input.event.usage.displayMultiplier,
+      marginUsd: input.event.usage.marginUsd,
+      creditsConsumed: input.event.usage.creditsConsumed ?? 0,
+      surface: input.event.surface,
+      agentRunId: input.event.agentRunId,
+    },
+  })
+}
+
+/**
  * Records an image usage event without incrementing wallet counters — for
  * callers that already claimed usage atomically via reserveImageUsage
  * before generation started (see app/api/images/generate/route.ts).

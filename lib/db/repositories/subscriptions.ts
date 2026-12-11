@@ -5,13 +5,15 @@ import {
   AuthUser,
   Subscription,
   SubscriptionTier,
+  UsageEvent,
   UsageLimitOverride,
 } from '@/types'
 import { PLAN_CONFIGS } from '@/lib/config'
 import { getDatabaseClient } from '../client'
-import { zenSubscriptions, zenUsageLimitOverrides } from '../schema'
+import { zenSubscriptions, zenUsageEvents, zenUsageLimitOverrides } from '../schema'
 import { compactObject, toIsoString, toNumber } from './helpers'
 import { neonProfilesRepository } from './profiles'
+import { rowToUsageEvent, toUsageEventValues } from './usage-events'
 import { neonUsersRepository } from './users'
 
 type SubscriptionRow = typeof zenSubscriptions.$inferSelect
@@ -271,6 +273,40 @@ class NeonUsageLimitOverridesRepository {
 
     return rowToOverride(rows[0])
   }
+}
+
+type TextSettlementInput = {
+  subscriptionId: string
+  walletType: 'core_tokens' | 'tier_tokens'
+  reservedTokens: number
+  event: Omit<UsageEvent, 'id' | 'createdAt' | 'subscriptionId'>
+}
+
+// The charge and the usage event of one text settlement, built apart so tests can read their SQL.
+export function buildTextSettlementQueries(
+  db: ReturnType<typeof getDatabaseClient>,
+  input: TextSettlementInput
+) {
+  const delta = input.event.totalTokens - input.reservedTokens
+  const charge = db
+    .update(zenSubscriptions)
+    .set({
+      ...(input.walletType === 'tier_tokens'
+        ? { tierTokensUsed: sql`greatest(${zenSubscriptions.tierTokensUsed} + ${delta}, 0)` }
+        : { coreTokensUsed: sql`greatest(${zenSubscriptions.coreTokensUsed} + ${delta}, 0)` }),
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(zenSubscriptions.id, input.subscriptionId),
+        eq(zenSubscriptions.userId, input.event.userId)
+      )
+    )
+  const event = db
+    .insert(zenUsageEvents)
+    .values(toUsageEventValues({ ...input.event, subscriptionId: input.subscriptionId }))
+    .returning()
+  return [charge, event] as const
 }
 
 class NeonSubscriptionsRepository {
@@ -575,6 +611,17 @@ class NeonSubscriptionsRepository {
     }
 
     return rowToSubscription(rows[0])
+  }
+
+  /**
+   * Moves a reservation to actual usage and saves its usage event in one transaction.
+   * If this throws, neither write landed and the caller can still release the reservation.
+   */
+  async settleTextUsage(input: TextSettlementInput): Promise<UsageEvent> {
+    await neonUsersRepository.ensureUserReference(input.event.userId)
+    const db = getDatabaseClient()
+    const [, inserted] = await db.batch(buildTextSettlementQueries(db, input))
+    return rowToUsageEvent(inserted[0])
   }
 
   /**
