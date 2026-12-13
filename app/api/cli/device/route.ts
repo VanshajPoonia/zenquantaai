@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { SITE_URL } from '@/lib/config/site'
 import { neonDeviceCodesRepository } from '@/lib/db/repositories'
 import { getClientIp, hitRateLimit } from '@/lib/security/rate-limit'
 
 export const runtime = 'nodejs'
 
+// Approval needs a signed-in browser, so production links go to the public host people sign in on.
 function appOrigin(request: NextRequest): string {
+  if (process.env.VERCEL_ENV === 'production') return SITE_URL
   return process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '') || request.nextUrl.origin
 }
 
