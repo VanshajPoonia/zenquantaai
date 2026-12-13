@@ -6,6 +6,18 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-14 - zq login: retry dropped polls, approve on the public site (Claude Code, user-requested)
+
+**Goal**: two login bugs hit while recording a zq demo. One failed token poll (`fetch failed`) ended `zq login` for good. The approval link pointed at zqai.vercel.app, where most browsers are not signed in, so people met a sign-in wall instead of the Approve button.
+
+**What changed**:
+- `packages/zq/src/login.ts`: a poll that throws is skipped and the loop tries again on the next interval. The deadline still ends it. zq is bumped to 0.1.1 for this.
+- `app/api/cli/device/route.ts`: in production (`VERCEL_ENV=production`) the verification link uses `SITE_URL` from `lib/config/site.ts`. Preview and local keep `NEXT_PUBLIC_APP_URL` or the request origin. Token polling still works from any host since they share one database.
+
+**Verified**: tests first. `packages/zq/src/login.test.ts` failed with `TypeError: fetch failed` and the new production test in `tests/cli-device-routes.test.ts` got the vercel.app link. Both pass now. zq: 3 files, 19 tests. Root: 45 files, 214 tests, typecheck clean, eslint 0 errors.
+
+**Open**: zq 0.1.1 needs `npm publish` from `packages/zq` (the owner approves the passkey). Until then npm users keep 0.1.0, but the server fix reaches every version.
+
 ## 2026-12-12 - Save a text charge and its usage event together (Claude Code, user-requested)
 
 **Goal**: a text settle ran the wallet UPDATE and the `zen_usage_events` INSERT as two separate requests. If the INSERT failed (a conversation deleted mid-reply, a gone agent run, a network error or a killed function), the user kept the charge with no event to explain it. The chat route also turned a saved reply into an error. The agent meter was worse, as a failed UPDATE kept the full worst-case step claim.
