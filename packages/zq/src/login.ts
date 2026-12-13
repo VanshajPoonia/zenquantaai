@@ -45,11 +45,17 @@ export async function login(): Promise<void> {
   let interval = device.interval * 1000
   while (Date.now() < deadline) {
     await sleep(interval)
-    const response = await fetch(`${appUrl}/api/cli/token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ device_code: device.device_code }),
-    })
+    let response: Response
+    try {
+      response = await fetch(`${appUrl}/api/cli/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_code: device.device_code }),
+      })
+    } catch {
+      // A dropped connection shouldn't end the login. The next round tries again.
+      continue
+    }
     const body = (await response.json().catch(() => ({}))) as {
       access_token?: string
       login_id?: string | null
