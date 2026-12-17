@@ -8,7 +8,7 @@ import { isWorkspacePath } from '@/lib/utils/chat-path'
 import { hasSessionHint } from '@/lib/utils/session-hint'
 import { cn } from '@/lib/utils'
 import { AuthGate } from '@/components/auth/auth-gate'
-import { ZenquantaLogo } from '@/components/icons'
+import { LoadingScreen } from './loading-screen'
 import { Sidebar } from './sidebar'
 import { Header } from './header'
 import { ChatArea } from './chat-area'
@@ -25,22 +25,11 @@ import { PulseResearchRoom } from './pulse-research-room'
 import { AskFilesPanel } from './ask-files-panel'
 import { GitHubIntegrationPanel } from './github-integration-panel'
 
-// Signed-out visitors at "/" get the landing page. It carries three.js, so it
-// loads in its own chunk and never reaches signed-in users.
+// Signed out browsers normally get "/" from app/welcome (see proxy.ts). This copy
+// covers sign out and a stale hint, in its own chunk so signed in users never load it.
 const LandingPage = dynamic(() => import('@/components/landing/landing-page'), {
   loading: () => <div className="min-h-screen bg-[#08090a]" />,
 })
-
-function LoadingScreen() {
-  return (
-    <div className="flex h-screen w-full items-center justify-center bg-background">
-      <div role="status" className="animate-arrive flex flex-col items-center gap-4">
-        <ZenquantaLogo className="size-9 rounded-lg opacity-90" />
-        <p className="text-shimmer text-[13px]">Restoring your workspace</p>
-      </div>
-    </div>
-  )
-}
 
 // Pages that share the workspace layout. Their content comes from the route;
 // the sidebar and header stay in place around it.
