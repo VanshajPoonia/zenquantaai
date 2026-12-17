@@ -6,6 +6,23 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-17 - SEO and AI search pass (Claude Code, user-requested)
+
+**Goal**: make the public pages easy for Google, Bing and AI answer engines to read and quote, from product facts only. Plan: `reports/seo/plans/zenquanta.md`, branch `seo-pass`.
+
+**What changed**:
+- Titles and descriptions: the six assistant pages, `/pricing` and `/docs/cli` each get their own. The home description is shorter (155 characters) and comes from `HOME_DESCRIPTION`.
+- `lib/seo/structured-data.ts` builds the JSON-LD (Organization, WebApplication with one Offer per plan, and zq as SoftwareApplication). `tests/structured-data.test.ts` guards prices, length, no ratings and one publisher id.
+- The workspace layout renders the product JSON-LD and `/docs/cli` renders the zq block.
+- `app/llms.txt/route.ts` builds `/llms.txt` from the assistant and plan config (static). `public/707b233f5df412936204662972978928.txt` is the IndexNow key file.
+
+**Verified**: the structured data test failed on a stub before the builders existed, then passed. `typecheck` clean, `eslint` 0 errors (2 old warnings), vitest 46 files and 218 tests pass, `next build` passes. On the built app the nine titles differ, every description is 160 characters or fewer, `/` and `/c/abc` carry the same JSON-LD, and `/llms.txt` answers 200 as text/plain.
+
+**Risky or open**:
+- The home page still has almost no text without JavaScript. It needs an owner decision, so it is not in this pass.
+- `/llms.txt` lists the zq section only when `NEXT_PUBLIC_ZQ_RELEASED` is `true` at build time.
+- The JSON-LD also lands on `/c/*` and `/dashboard`. It holds only public product facts.
+
 ## 2026-12-14 - zq login: retry dropped polls, approve on the public site (Claude Code, user-requested)
 
 **Goal**: two login bugs hit while recording a zq demo. One failed token poll (`fetch failed`) ended `zq login` for good. The approval link pointed at zqai.vercel.app, where most browsers are not signed in, so people met a sign-in wall instead of the Approve button.
