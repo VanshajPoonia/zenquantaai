@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { StaticPage } from '@/components/static/static-page'
+import { cliStructuredData, jsonLdHtml } from '@/lib/seo/structured-data'
 
 export const metadata: Metadata = {
   title: 'zq: Forge in your terminal | Zenquanta AI',
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 export default function CliDocsPage() {
   return (
     <StaticPage title="zq: Forge in your terminal">
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(cliStructuredData())} />
       <p>
         zq is Zenquanta&apos;s coding agent for your terminal. It reads, edits and runs code in your
         project with your Zenquanta account and plan, and your sessions show up in the web app.
