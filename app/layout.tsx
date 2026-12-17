@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: 'Zenquanta AI | Nova, Velora, Axiom, Forge, Pulse, Prism',
   description:
-    'A premium AI workspace built around Nova, Velora, Axiom, Forge, Pulse, and Prism for general work, creativity, reasoning, coding, live research, and image generation.',
+    'A premium AI workspace with six assistants, Nova, Velora, Axiom, Forge, Pulse and Prism, for general work, writing, reasoning, coding, research and images.',
   generator: 'v0.app',
   keywords: ['AI', 'chat', 'Nova', 'Velora', 'Axiom', 'Forge', 'Pulse', 'Prism', 'creative', 'reasoning', 'coding', 'image generation'],
   authors: [{ name: 'Zenquanta' }],

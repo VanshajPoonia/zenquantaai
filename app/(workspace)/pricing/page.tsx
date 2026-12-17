@@ -48,7 +48,11 @@ function getPlanRequestBannerClass(status: string) {
   }
 }
 
-export const metadata: Metadata = { title: 'Plans · Zenquanta AI', alternates: { canonical: '/pricing' } }
+export const metadata: Metadata = {
+  title: 'Zenquanta AI Plans: Free, Basic, Pro, Ultra and Prime',
+  description: `Every Zenquanta AI account starts on Free at $${PLAN_CONFIGS.free.priceUsd}. Basic is $${PLAN_CONFIGS.basic.priceUsd}, Pro $${PLAN_CONFIGS.pro.priceUsd}, Ultra $${PLAN_CONFIGS.ultra.priceUsd} and Prime $${PLAN_CONFIGS.prime.priceUsd} a month, each with daily message, image and agent step limits.`,
+  alternates: { canonical: '/pricing' },
+}
 
 export default async function PricingPage({
   searchParams,
