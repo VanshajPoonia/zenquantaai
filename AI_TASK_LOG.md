@@ -6,6 +6,22 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-17 - Landing page in the server HTML at "/" (Claude Code, owner-approved)
+
+**Goal**: signed out "/" sent 9 words and no H1 to readers without JavaScript (ChatGPT, Claude and Perplexity fetchers). Plan: `reports/seo/plans/zenquanta-home.md`, branch `home-ssr`.
+
+**What changed**:
+- `proxy.ts` serves `app/welcome` at "/" to browsers without the `zq_signed_in` hint. A direct `/welcome` gets a 308 to "/".
+- `app/welcome/page.tsx` and `components/landing/welcome-shell.tsx` render the landing on the server with canonical "/" and the workspace JSON-LD. After a sign in there, the hint is set and the page reloads into the workspace.
+- `LoadingScreen` moved to `components/chat/loading-screen.tsx`.
+
+**Verified**: tests first. `tests/home-proxy.test.ts` failed with `Cannot find package '@/proxy'`. In `tests/e2e/home-html.spec.ts` the signed out HTML test failed on the missing `hero-heading` and the `/welcome` test got `Expected: 308, Received: 404`. Now vitest 47 files and 225 tests pass, typecheck clean, eslint 0 errors (2 warnings), build shows `○ /`, `○ /welcome` and `ƒ Proxy (Middleware)`. On `next start`, "/" signed out has 1584 words, 1 h1, 1 JSON-LD script and canonical `https://zqai.vanshajpoonia.com`. With the hint it has 9 words and 0 h1. `home-html.spec.ts` and `smoke.spec.ts` give 24 passed and 3 failed on one run and 23 and 4 on the checker's run. Every failure is only `Refused to execute script from '/_vercel/insights/script.js'`, which `next start` cannot serve outside Vercel. The same tests also fail that way on a `main` build. Signed in smoke: not run, no SMOKE credentials. Screenshots of "/" at 390 and 1280 wide look the same as the live site.
+
+**Risky or open**:
+- Signing in from the landing now reloads once.
+- After deploy, check live "/" without a cookie shows `x-matched-path: /welcome` and an H1, and with `zq_signed_in=1` shows `x-matched-path: /`.
+- `tests/e2e/home-html.spec.ts` counts `<script type="application/ld+json"` tags. The plan's bare string count sees 2 because the page data repeats it, on `main` too.
+
 ## 2026-12-17 - SEO and AI search pass (Claude Code, user-requested)
 
 **Goal**: make the public pages easy for Google, Bing and AI answer engines to read and quote, from product facts only. Plan: `reports/seo/plans/zenquanta.md`, branch `seo-pass`.

@@ -743,6 +743,19 @@ Reason:
 - The die is the page's object (added 2026-10-16 at the user's request): one onyx block with each assistant's colour inlaid. The page buddy is a small lettered version of it, and the footer wordmark uses the same block grammar. Page sections talk to the buddy only through `components/landing/buddy-bus.ts` (`useBuddySpot`, `data-buddy-face`), never by importing it. The buddy is landing-page only; the app workspace stays free of it. Colour washes are kept out of the assistants panel; the tone section keeps its glow, which follows temperature.
 - The landing page keeps its own scoped tokens in `components/landing/landing.module.css`; the app tokens live in `app/globals.css`. The root `DESIGN.md` remains a third-party reference file, not this system.
 
+## Signed Out "/" Is Served From /welcome By The Proxy
+
+Decision (2026-12-17, owner): `proxy.ts` rewrites `/` to `app/welcome` when the `zq_signed_in` hint cookie is missing, so the landing page is in the server HTML for AI fetchers and crawlers that run no JavaScript. The browser URL and the canonical stay `/`. A direct request for `/welcome` gets a 308 to `/`. Plan: `reports/seo/plans/zenquanta-home.md`.
+
+Reason:
+
+- Signed in browsers carry the hint, so the proxy passes them through. `/` stays today's static workspace prerender, byte for byte, with no landing text.
+- The landing still never reaches signed in users. Serving it from the one static `/` would ship the landing HTML and its JS to everyone and break the promise in `chat-layout.tsx`.
+- No hidden DOM and no hydration trick. Hiding a server rendered landing behind a head script would risk the flash the owner wants gone.
+- The proxy runs before the CDN cache and the cache key is the rewrite destination. `/` and `/welcome` are two separate static entries, so one is never served for the other. No `Vary: Cookie` is added.
+- `app/welcome` sits outside `app/(workspace)/` so `ChatShell` never reads a different `usePathname()` on the server and the client.
+- Cost accepted: signing in from the landing now reloads once into the workspace (`components/landing/welcome-shell.tsx` sets the hint, then reloads). The landing and the workspace are separate route trees.
+
 ## Neon Repositories Must Not Use Drizzle's `db.transaction()`
 
 Decision: Database repository code must not call `db.transaction(...)` on the Drizzle client returned by `getDatabaseClient()`. Multi-statement atomicity, where actually needed, goes through the raw Neon client's own `sql.transaction([...])` batch API (`getNeonSql()`) instead, or is accepted as sequential non-atomic statements when the raw batch API doesn't fit.
