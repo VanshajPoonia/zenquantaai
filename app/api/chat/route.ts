@@ -801,6 +801,14 @@ export async function POST(request: NextRequest) {
       messageId = placeholder.id
       await linkFilesToSavedConversation(persistedConversation.id)
 
+      const searchCharge = webSearchCharge(webSearchContext)
+      const searchUsage = searchCharge
+        ? buildChargeEstimate({
+            tier: subscription.tier,
+            walletType: reservationWalletType,
+            charge: searchCharge,
+          })
+        : null
       const buildReplyUsage = (completionText: string) => {
         const textUsage = calculateTextUsageEstimate({
           tier: subscription.tier,
@@ -809,22 +817,15 @@ export async function POST(request: NextRequest) {
           promptText,
           completionText,
         })
-        const searchCharge = webSearchCharge(webSearchContext)
-        return searchCharge
-          ? addUsageEstimates(
-              textUsage,
-              buildChargeEstimate({
-                tier: subscription.tier,
-                walletType: reservationWalletType,
-                charge: searchCharge,
-              })
-            )
-          : textUsage
+        return searchUsage ? addUsageEstimates(textUsage, searchUsage) : textUsage
       }
-      // A stopped reply already reached the model, so it is charged for what it used.
+
+      // A search that returned sources is billable even if Stop arrives before the model call.
+      let modelStarted = false
       settleStoppedReply = async () => {
         if (!textUsageReservation) return
-        const usage = buildReplyUsage(accumulated)
+        const usage = modelStarted ? buildReplyUsage(accumulated) : searchUsage
+        if (!usage) return
         await settleTextUsage({
           subscriptionId: textUsageReservation.subscriptionId,
           walletType: textUsageReservation.walletType,
@@ -900,6 +901,8 @@ export async function POST(request: NextRequest) {
         model: routeConfig.model,
       })
 
+      request.signal.throwIfAborted()
+      modelStarted = true
       for await (const chunk of generateAssistantStream({
         conversation: prepared.generationConversation,
         settings: prepared.responseSettings,
