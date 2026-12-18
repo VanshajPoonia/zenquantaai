@@ -6,6 +6,18 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-18 - Preserve usage on admin saves and charge for returned web searches on Stop (Codex with Claude Code, user-requested)
+
+**Goal**: Keep the billing period and usage intact when an admin saves the same tier. Charge only for work already done when a user stops plain chat.
+
+**What changed**: The admin form and PATCH skip `updateTier` for an unchanged tier. Before the model call, Stop releases the reservation and daily message if no web search returned sources. If a search returned sources, the daily message counts and the usage event records 8,000 wallet tokens and the actual search cost, with zero prompt and completion tokens. Once the model call starts, the existing estimate for a stopped reply still applies.
+
+**Verified**: On 5483a5c, two form cases, one PATCH case and two early stops failed as expected. During review, the new test aborted on the streamed `sources` event and failed before the fix because `settleTextUsage` ran zero times. All six admin and five chat cases now pass. The offline suite passed 236 tests in 49 files. Typecheck passed. Lint reported 0 errors and 1 existing warning in `app/share/templates/[token]/copy-button.tsx`. The tests mock the database, search and model providers.
+
+**Open**:
+- Notes saved on the same tier go to the usage override, which the user page shows first. They leave `zen_subscriptions.notes` unchanged.
+- Refused requests remain out of scope.
+
 ## 2026-12-17 - Landing page in the server HTML at "/" (Claude Code, owner-approved)
 
 **Goal**: signed out "/" sent 9 words and no H1 to readers without JavaScript (ChatGPT, Claude and Perplexity fetchers). Plan: `reports/seo/plans/zenquanta-home.md`, branch `home-ssr`.

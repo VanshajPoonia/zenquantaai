@@ -1,5 +1,15 @@
 # AI Architecture Decisions
 
+## Only a real tier change restarts the period
+
+Decision (2026-12-18, user-requested): admin saves call `updateTier` only when creating a plan or changing tiers. Saving the same tier preserves usage counters and period dates.
+
+## A stop before the model call charges only for a web search that returned sources
+
+Decision (2026-12-18, user-requested): in plain chat, Stop before the model call incurs no prompt or completion charge. If no web search returned sources, release the full reservation and return the daily message. If a web search returned sources, count the daily message and settle 8,000 wallet tokens (`WEB_SEARCH_WALLET_TOKENS`) with the actual upstream cost on the usage event, per [Web Searches Draw 8,000 Wallet Tokens](#web-searches-draw-8000-wallet-tokens) (2026-11-17). Once the model call starts, a stopped reply still incurs estimated usage.
+
+Rationale: the client can read the `sources` event before the model call. Refunding the search on Stop would let a script collect results for free.
+
 ## A Text Charge And Its Usage Event Are One Transaction
 
 Decision (2026-12-12): settling a text reservation is one `db.batch` with the wallet UPDATE and the `zen_usage_events` INSERT, built by `buildTextSettlementQueries` in `lib/db/repositories/subscriptions.ts`. When Postgres rejects the batch it rolls back and the reservation is refunded. On the text paths a lost reply after a commit is the remaining known gap. The agent meter keeps the charge on any error without a SQLSTATE, as `AI_TASK_LOG.md` explains. Chat, the agent meter and `TextUsageReservation` all settle this way.
