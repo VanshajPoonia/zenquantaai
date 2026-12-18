@@ -84,14 +84,20 @@ export async function updatePlanRequestStatusAction(formData: FormData) {
     redirect('/admin?error=invalid-status')
   }
 
-  await neonPlanRequestsRepository.updateStatus(requestId, status, adminNote)
+  // Activating again would restart the plan, so an activated request stays closed.
+  if (status === 'activated' && request.status === 'activated') {
+    redirect('/admin?error=request-already-activated')
+  }
 
   if (status === 'activated') {
     const currentSubscription = await neonSubscriptionsRepository.getByUserId(request.userId)
     const currentOverride =
       await neonUsageLimitOverridesRepository.getByUserId(request.userId)
 
-    await neonSubscriptionsRepository.updateTier(request.userId, request.requestedTier)
+    // updateTier zeroes usage and restarts the period, so only a new plan or a real tier change may call it.
+    if (!currentSubscription || currentSubscription.tier !== request.requestedTier) {
+      await neonSubscriptionsRepository.updateTier(request.userId, request.requestedTier)
+    }
 
     if (currentSubscription) {
       const overridePatch = buildTierRebasedUsageOverridePatch({
@@ -105,6 +111,9 @@ export async function updatePlanRequestStatusAction(formData: FormData) {
       }
     }
   }
+
+  // Marked last, so a failed plan change leaves the request open for a retry.
+  await neonPlanRequestsRepository.updateStatus(requestId, status, adminNote)
 
   await neonAdminAuditLogsRepository.create({
     adminUserId: user.id,

@@ -610,14 +610,16 @@ export default async function AdminPage({
                       >
                         Reject
                       </Button>
-                      <Button
-                        name="status"
-                        value="activated"
-                        size="sm"
-                        className="rounded-lg"
-                      >
-                        Activate
-                      </Button>
+                      {request.status !== 'activated' ? (
+                        <Button
+                          name="status"
+                          value="activated"
+                          size="sm"
+                          className="rounded-lg"
+                        >
+                          Activate
+                        </Button>
+                      ) : null}
                     </div>
                   </form>
                 </div>

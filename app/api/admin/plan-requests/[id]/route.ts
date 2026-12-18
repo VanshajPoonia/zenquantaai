@@ -43,17 +43,19 @@ export async function PATCH(
     return NextResponse.json({ error: 'Request not found.' }, { status: 404 })
   }
 
-  const updated = await neonPlanRequestsRepository.updateStatus(
-    id,
-    body.status,
-    body.adminNote?.trim()
-  )
+  // Activating again would restart the plan, so an activated request stays closed.
+  if (body.status === 'activated' && existing.status === 'activated') {
+    return NextResponse.json({ error: 'This request is already activated.' }, { status: 409 })
+  }
 
   if (body.status === 'activated') {
     const currentSubscription = await neonSubscriptionsRepository.getByUserId(existing.userId)
     const currentOverride = await neonUsageLimitOverridesRepository.getByUserId(existing.userId)
 
-    await neonSubscriptionsRepository.updateTier(existing.userId, existing.requestedTier)
+    // updateTier zeroes usage and restarts the period, so only a new plan or a real tier change may call it.
+    if (!currentSubscription || currentSubscription.tier !== existing.requestedTier) {
+      await neonSubscriptionsRepository.updateTier(existing.userId, existing.requestedTier)
+    }
 
     if (currentSubscription) {
       const overridePatch = buildTierRebasedUsageOverridePatch({
@@ -67,6 +69,13 @@ export async function PATCH(
       }
     }
   }
+
+  // Marked last, so a failed plan change leaves the request open for a retry.
+  const updated = await neonPlanRequestsRepository.updateStatus(
+    id,
+    body.status,
+    body.adminNote?.trim()
+  )
 
   await neonAdminAuditLogsRepository.create({
     adminUserId: auth.user.id,
