@@ -140,7 +140,8 @@ export async function PATCH(
   const currentSubscription = updatedSubscription
   const nextTier = tier ?? updatedSubscription.tier
 
-  if (tier) {
+  // updateTier zeroes usage and restarts the period, so only a real tier change may call it.
+  if (tier && tier !== currentSubscription.tier) {
     updatedSubscription = await neonSubscriptionsRepository.updateTier(
       id,
       tier,

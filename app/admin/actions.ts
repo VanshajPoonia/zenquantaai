@@ -210,7 +210,8 @@ export async function updateUserAdminAction(formData: FormData) {
 
   const nextTier = tier ?? currentSubscription?.tier
 
-  if (tier) {
+  // updateTier zeroes usage and restarts the period, so only a real tier change may call it.
+  if (tier && tier !== currentSubscription?.tier) {
     if (typeof note === 'undefined') {
       await neonSubscriptionsRepository.updateTier(targetUserId, tier)
     } else {
