@@ -6,6 +6,19 @@ The repository contains a real Zenquanta AI platform backed by Neon for runtime 
 
 Current direction: plan upgrades remain manual/admin-driven, payment automation is out of scope unless explicitly requested, and Neon/storage start fresh without importing Supabase database rows or storage objects.
 
+## 2026-12-18 - Guard plan activation like an admin Save (Codex with Claude Code, user-requested)
+
+**Goal**: Preserve usage and period dates when the user already has the requested tier, keep failed plan changes retryable and refuse repeat activation.
+
+**What changed**: The admin form and PATCH call `updateTier` only for a new plan or a tier change. Both write the request status after the plan and override updates. For an already activated request, the form redirects with `error=request-already-activated`, PATCH returns 409 and `/admin` hides Activate.
+
+**Verified**: Two new cases failed as expected before each fix. The focused suite passed 5, then 7, then 9 tests with mocked repositories. The offline suite passed 245 tests in 50 files. Typecheck passed. Lint reported 0 errors and 1 existing warning in `app/share/templates/[token]/copy-button.tsx`.
+
+**Open**:
+- Approve and Reject still work on an activated request. They change only the status and leave the plan unchanged.
+- `/admin` shows no message for `?error=` keys.
+- The owner can run the read only check for wallets already refilled by the Save bug at `~/Code/reports/codex-hunts/2026-12-18/zenquanta-refill-check.sql`.
+
 ## 2026-12-18 - Preserve usage on admin saves and charge for returned web searches on Stop (Codex with Claude Code, user-requested)
 
 **Goal**: Keep the billing period and usage intact when an admin saves the same tier. Charge only for work already done when a user stops plain chat.

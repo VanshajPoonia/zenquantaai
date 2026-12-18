@@ -4,6 +4,10 @@
 
 Decision (2026-12-18, user-requested): admin saves call `updateTier` only when creating a plan or changing tiers. Saving the same tier preserves usage counters and period dates.
 
+## An activation restarts the period only for a new plan or a tier change
+
+Decision (2026-12-18, user-requested): activating a plan request calls `updateTier` only when the user has no plan yet or the requested tier differs from the current one. Otherwise the request is marked activated and usage and period dates stay. An activated request can't be activated again: the `/admin` action redirects with `error=request-already-activated`, the PATCH route answers 409 and `/admin` hides the Activate button. The request is marked activated only after the plan change lands, so a failed activation stays open for a retry.
+
 ## A stop before the model call charges only for a web search that returned sources
 
 Decision (2026-12-18, user-requested): in plain chat, Stop before the model call incurs no prompt or completion charge. If no web search returned sources, release the full reservation and return the daily message. If a web search returned sources, count the daily message and settle 8,000 wallet tokens (`WEB_SEARCH_WALLET_TOKENS`) with the actual upstream cost on the usage event, per [Web Searches Draw 8,000 Wallet Tokens](#web-searches-draw-8000-wallet-tokens) (2026-11-17). Once the model call starts, a stopped reply still incurs estimated usage.
